@@ -17,6 +17,7 @@
 
 ### Fixed
 
+- **Layout stretching sideways on long-press** — in Firefox, selecting text near the right edge no longer pushes the layout off the screen (#124)
 - **Send Ship arrival time on flights over a day** — the arrival clock ignored the days, so it could read 24 hours or more early
 - **Phantom shortage on balanced materials** — a base making exactly as much of a material as it uses could show a red rate, a need of +1 and count as GREEN; it now shows no need and counts as INF
 - **Planet warehouses in Load Cargo and Refuel** — stock in a warehouse on the planet your ship is at is now offered; before, only the base store and exchange warehouses were (#125)

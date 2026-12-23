@@ -12,10 +12,15 @@ input[type='number'] {
   -moz-appearance: textfield;
 }
 
-/* Shadow DOM host - fixed fullscreen overlay */
+/* Shadow DOM host - fixed fullscreen overlay. Width is 100vw, not right: 0:
+   Firefox widens the page to fit a text selection handle that sticks out past
+   the right edge. An overlay pinned to both edges widens too, pushing the
+   selected text and its handle further out, over and over (#124). 100vw does
+   not follow that growth. */
 :host {
   position: fixed !important;
-  inset: 0 !important;
+  inset: 0 auto 0 0 !important;
+  width: 100vw !important;
   z-index: 999999 !important;
   display: block !important;
   box-sizing: border-box !important;
