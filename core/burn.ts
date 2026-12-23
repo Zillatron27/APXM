@@ -202,26 +202,34 @@ export function getInventoryFromStores(
 }
 
 /**
- * Cargo on the player's ships whose current flight is heading to the given
- * planet, summed by ticker. A freighter already en route is supply the base
- * will have (matches rPrun's BURN). `now` guards a stale store: a flight whose
- * arrival has passed is no longer inbound, whatever the ship still says.
+ * The player's ships whose current flight is heading to the given planet.
+ * `now` guards a stale store: a flight whose arrival has passed is no longer
+ * inbound, whatever the ship still says.
+ */
+export function getInboundShips(planetNaturalId: string | null, now: number): PrunApi.Ship[] {
+  if (planetNaturalId === null) return [];
+  return useShipsStore.getState().getAll().filter((ship) => {
+    const flight = ship.flightId && useFlightsStore.getState().getById(ship.flightId);
+    return (
+      flight &&
+      flight.arrival.timestamp > now &&
+      extractPlanetNaturalId(flight.destination) === planetNaturalId
+    );
+  });
+}
+
+/**
+ * Cargo on ships inbound to the given planet, summed by ticker. A freighter
+ * already en route is supply the base will have (matches rPrun's BURN).
  */
 export function getInboundCargo(
   planetNaturalId: string | null,
   now: number
 ): { cargo: Map<string, number>; hasShips: boolean } {
   const cargo = new Map<string, number>();
-  let hasShips = false;
-  if (planetNaturalId === null) return { cargo, hasShips };
+  const ships = getInboundShips(planetNaturalId, now);
 
-  for (const ship of useShipsStore.getState().getAll()) {
-    if (!ship.flightId) continue;
-    const flight = useFlightsStore.getState().getById(ship.flightId);
-    if (!flight || flight.arrival.timestamp <= now) continue;
-    if (extractPlanetNaturalId(flight.destination) !== planetNaturalId) continue;
-
-    hasShips = true;
+  for (const ship of ships) {
     const store = useStorageStore.getState().getById(ship.idShipStore);
     for (const item of store?.items ?? []) {
       if (item.quantity?.material?.ticker) {
@@ -231,7 +239,7 @@ export function getInboundCargo(
     }
   }
 
-  return { cargo, hasShips };
+  return { cargo, hasShips: ships.length > 0 };
 }
 
 /**

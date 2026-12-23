@@ -19,13 +19,12 @@ import {
   NET_RATE_EPSILON,
   type BurnRate,
 } from './burn';
+import { getBaseWarehouseStore } from './base-stores';
 import { isRepairableBuilding } from './repair';
 import { useSettingsStore } from '../stores/settings';
 import { useSitesStore } from '../stores/entities/sites';
 import { getStorageByAddressableId, useStorageStore } from '../stores/entities/storage';
 import { useMaterialsStore } from '../stores/reference';
-import { useWarehouseStore } from '../stores/warehouses';
-import { extractPlanetNaturalId } from '../lib/address';
 import { exchangesStore, warehousesStore } from '../lib/act/_compat';
 
 // ============================================================================
@@ -248,18 +247,10 @@ function inventoryOfType(
   return inventory;
 }
 
-/**
- * Stock in the player's warehouse on the base's planet; empty if there is none.
- * A warehouse belongs to the planet, not the base: its store is keyed on the
- * warehouse id, so it is found by location rather than by site id.
- */
+/** Stock in the player's warehouse on the base's planet; empty if there is none. */
 export function getBaseWarehouseStock(siteId: string): Map<string, number> {
-  const site = useSitesStore.getState().getById(siteId);
-  const planet = site && extractPlanetNaturalId(site.address);
-  const warehouse = planet ? useWarehouseStore.getState().getByPlanet(planet) : undefined;
-  return warehouse
-    ? inventoryOfType(getStorageByAddressableId(warehouse.warehouseId), 'WAREHOUSE_STORE')
-    : new Map();
+  const store = getBaseWarehouseStore(siteId);
+  return store ? inventoryOfType([store], 'WAREHOUSE_STORE') : new Map();
 }
 
 /** Stock in the player's warehouse at an exchange (code such as "AI1"); empty if none is known. */
