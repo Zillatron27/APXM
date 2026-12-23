@@ -18,6 +18,7 @@ import {
 import { useRefreshState } from '../../stores/refreshState';
 import { useGameState } from '../../stores/gameState';
 import { useSitesStore } from '../../stores/entities';
+import { StatusPanelsSetting } from './StatusPanelsSetting';
 import {
   scanBufferCards,
   deleteBufferCards,
@@ -464,6 +465,8 @@ export function SettingsView() {
 
   return (
     <div className="space-y-4">
+      <StatusPanelsSetting />
+
       {/* Burn Thresholds Section */}
       <Panel title="Burn Thresholds">
         <p className="text-xs text-apxm-muted mb-3">All fields in days</p>

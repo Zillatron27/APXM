@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyReorder, reconcileOrder } from '../reorder-utils';
+import { applyReorder, mergeVisibleOrder, reconcileOrder } from '../reorder-utils';
 
 describe('reconcileOrder', () => {
   it('returns the canonical order for an empty/default input', () => {
@@ -83,5 +83,12 @@ describe('applyReorder', () => {
   it('is a no-op when dropped into its own slot', () => {
     expect(applyReorder(order, 1, 1)).toBe(order);
     expect(applyReorder(order, 1, 2)).toBe(order);
+  });
+});
+
+describe('mergeVisibleOrder', () => {
+  it('keeps a hidden panel in its slot while the visible ones move', () => {
+    // 'b' is hidden; the user drags 'd' to the top of a, c, d.
+    expect(mergeVisibleOrder(['a', 'b', 'c', 'd'], ['d', 'a', 'c'])).toEqual(['d', 'b', 'a', 'c']);
   });
 });

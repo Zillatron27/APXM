@@ -51,6 +51,9 @@ interface SettingsState {
   /** User's Status-tab panel order. Untrusted (storage) — reconciled against
    *  STATUS_PANEL_IDS by the view, which drops unknowns and appends new panels. */
   statusPanelOrder: string[];
+  /** Status-tab panels the user has turned off. Listing the hidden ones means
+   *  a new panel starts out shown. */
+  hiddenStatusPanels: string[];
   /** Material tickers the ACT engine must never generate CX Buy steps for.
    *  No UI yet — consumed by the engine port (#25/#28). */
   noBuy: string[];
@@ -81,6 +84,7 @@ interface SettingsActions {
   setUiTheme: (theme: ApxmThemeId) => void;
   setRprunFeaturesDisabled: (disabled: boolean) => void;
   setStatusPanelOrder: (order: string[]) => void;
+  toggleStatusPanel: (id: StatusPanelId) => void;
   setNoBuy: (tickers: string[]) => void;
   setRefreshMode: (mode: RefreshMode) => void;
   setAutoConfirm: (enabled: boolean) => void;
@@ -110,6 +114,7 @@ const initialState: SettingsState = {
   uiTheme: DEFAULT_THEME_ID,
   rprunFeaturesDisabled: false,
   statusPanelOrder: [...STATUS_PANEL_IDS],
+  hiddenStatusPanels: [],
   noBuy: [],
   refreshMode: 'manual',
   autoConfirm: false,
@@ -210,6 +215,12 @@ export const useSettingsStore = create<SettingsStore>()(
       setRprunFeaturesDisabled: (disabled) => set({ rprunFeaturesDisabled: disabled }),
 
       setStatusPanelOrder: (order) => set({ statusPanelOrder: order }),
+      toggleStatusPanel: (id) =>
+        set((state) => ({
+          hiddenStatusPanels: state.hiddenStatusPanels.includes(id)
+            ? state.hiddenStatusPanels.filter((hidden) => hidden !== id)
+            : [...state.hiddenStatusPanels, id],
+        })),
 
       setNoBuy: (tickers) => set({ noBuy: tickers }),
       setRefreshMode: (mode) => set({ refreshMode: mode }),

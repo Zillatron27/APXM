@@ -34,3 +34,12 @@ export function applyReorder<T>(order: T[], fromIndex: number, insertAt: number)
   if (to === fromIndex) return order;
   return move(order, fromIndex, to);
 }
+
+/**
+ * Puts a reordered set of visible panels back into the full order. Hidden
+ * panels keep their slots, so showing one again returns it to its old place.
+ */
+export function mergeVisibleOrder<T>(full: T[], visible: T[]): T[] {
+  const remaining = [...visible];
+  return full.map((id) => (visible.includes(id) ? remaining.shift()! : id));
+}
