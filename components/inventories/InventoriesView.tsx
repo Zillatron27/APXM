@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { INVENTORY_TYPES } from '../../core/inventories';
+import { groupByPlace, INVENTORY_TYPES } from '../../core/inventories';
 import { FilterBar } from '../shared';
 import { useGameState, type InventoryFilter } from '../../stores/gameState';
+import { BaseInventoryCard } from './BaseInventoryCard';
 import { InventoryRowItem } from './InventoryRowItem';
 import { NoInventories } from './InventoriesPanel';
 import { StorageAge } from './StorageAge';
@@ -12,7 +13,7 @@ const FILTER_OPTIONS: { id: InventoryFilter; label: string }[] = [
   ...INVENTORY_TYPES.map((type) => ({ id: type, label: type })),
 ];
 
-/** INV tab: every inventory, filtered by type and searched by name. */
+/** INV tab: every inventory, bases paired with their warehouse, filtered by type and searched by name. */
 export function InventoriesView() {
   const rows = useInventories();
   const filters = useGameState((s) => s.inventoryFilters);
@@ -28,9 +29,11 @@ export function InventoriesView() {
   }, []);
 
   const query = search.trim().toLowerCase();
-  const visible = rows.filter(
-    (row) =>
-      (filters.has('all') || filters.has(row.type)) && row.name.toLowerCase().includes(query)
+  // WAR shows the bases that have a warehouse, with both of their bars.
+  const visible = groupByPlace(rows).filter(
+    ({ main, warehouse }) =>
+      (filters.has('all') || filters.has(main.type) || (warehouse && filters.has('WAR'))) &&
+      main.name.toLowerCase().includes(query)
   );
 
   return (
@@ -52,9 +55,13 @@ export function InventoriesView() {
         <p className="py-4 text-center text-sm text-apxm-muted">No inventories match</p>
       ) : (
         <div className="space-y-1">
-          {visible.map((row) => (
-            <InventoryRowItem key={row.storeId} row={row} boxed />
-          ))}
+          {visible.map(({ main, warehouse }) =>
+            main.type === 'BS' ? (
+              <BaseInventoryCard key={main.storeId} base={main} warehouse={warehouse} />
+            ) : (
+              <InventoryRowItem key={main.storeId} row={main} boxed />
+            )
+          )}
         </div>
       )}
     </div>

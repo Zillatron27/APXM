@@ -4,7 +4,7 @@
 
 ### Added
 
-- **Inventories panel on the Status tab** — your fullest stores, with a new INV tab listing every exchange warehouse, base, planet warehouse and ship, filtered by type or searched by name (based on rPrun's `XIT INV`) (#128)
+- **Inventories panel on the Status tab** — your fullest stores, with a new INV tab listing every exchange warehouse, base (with its planet's warehouse beside it), other planet warehouse and ship, filtered by type or searched by name (based on rPrun's `XIT INV`) (#128)
 - **Inventory contents** — tap a base, warehouse or exchange in the inventories, or a base's INV or WAR bar, to see its weight, volume and materials (#128)
 - **Show, hide or collapse Status panels** — Settings > Status Panels turns any of the movable panels on or off. All of them can now be collapsed, and stay that way after a reload
 - **Storage and warehouse bars on each base** — how full they are by weight or volume, whichever is fuller, with inbound cargo shown fainter. A full store says FULL, and a base about to fill before its next resupply says so, e.g. FULL IN 2D (based on rPrun's `XIT BS`) (#127)

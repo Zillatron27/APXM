@@ -7,7 +7,7 @@
 import type { PrunApi } from '../types/prun-api';
 import type { SiteBurnSummary } from './burn';
 import { calculateStoreFill, getBaseStorageFill, type StoreFill } from './storage-fill';
-import { getEntityDisplayName } from '../lib/address';
+import { extractPlanetNaturalId, getEntityDisplayName } from '../lib/address';
 import { useShipsStore } from '../stores/entities/ships';
 import { useSitesStore } from '../stores/entities/sites';
 import { useStorageStore } from '../stores/entities/storage';
@@ -24,6 +24,15 @@ export interface InventoryRow {
   fill: StoreFill;
   /** Set on ship holds only. */
   shipId?: string;
+  /** Natural id of the planet a base or planet warehouse is on. */
+  planet?: string | null;
+}
+
+/** One place on the INV tab: a base with its planet's warehouse, or a single store. */
+export interface InventoryPlace {
+  main: InventoryRow;
+  /** Only on a base. */
+  warehouse?: InventoryRow;
 }
 
 /**
@@ -49,6 +58,7 @@ export function listInventories(burnSummaries: SiteBurnSummary[], now: number): 
           type: 'BS',
           name: getEntityDisplayName(site.address),
           fill: baseFill ?? calculateStoreFill(store),
+          planet: extractPlanetNaturalId(site.address),
         };
       }
       case 'WAREHOUSE_STORE': {
@@ -61,6 +71,7 @@ export function listInventories(burnSummaries: SiteBurnSummary[], now: number): 
           type: warehouse.stationNaturalId ? 'CX' : 'WAR',
           name: warehouse.name,
           fill: calculateStoreFill(store),
+          planet: warehouse.planetNaturalId,
         };
       }
       case 'SHIP_STORE': {
@@ -89,6 +100,20 @@ export function listInventories(burnSummaries: SiteBurnSummary[], now: number): 
         INVENTORY_TYPES.indexOf(a.type) - INVENTORY_TYPES.indexOf(b.type) ||
         a.name.localeCompare(b.name)
     );
+}
+
+/**
+ * Joins each warehouse to the base on its planet, keeping the rows' order. A
+ * warehouse where the player has no base stays a place of its own.
+ */
+export function groupByPlace(rows: InventoryRow[]): InventoryPlace[] {
+  const onSamePlanet = (row: InventoryRow, type: InventoryType) =>
+    row.planet ? rows.find((r) => r.type === type && r.planet === row.planet) : undefined;
+
+  return rows.flatMap((row) => {
+    if (row.type === 'WAR' && onSamePlanet(row, 'BS')) return [];
+    return { main: row, warehouse: row.type === 'BS' ? onSamePlanet(row, 'WAR') : undefined };
+  });
 }
 
 /** The fullest few, with any FULL or FULL IN warning ahead of the rest. */

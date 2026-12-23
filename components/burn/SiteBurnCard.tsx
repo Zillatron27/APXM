@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { formatBurnDays } from '../../lib/format-time';
 import type { SiteBurnSummary } from '../../core/burn';
-import type { InventoryType } from '../../core/inventories';
 import { classifyRepairUrgency } from '../../core/repair';
 import { classifyProdUrgency, prodStatusLabel } from '../../core/prod';
 import { useRefreshState } from '../../stores/refreshState';
@@ -9,12 +8,10 @@ import { useSettingsStore } from '../../stores/settings';
 import { useGameState } from '../../stores/gameState';
 import { executeBufferRefresh, buildBufferCommand } from '../../lib/buffer-refresh';
 import { useSiteStaleness } from '../../hooks/useSiteStaleness';
-import { CapacityBar } from '../shared';
+import { StoreBarButton } from '../inventories/StoreBarButton';
 import { BaseStatusTile, type TileTone } from './BaseStatusTile';
 import { useBaseStorageFill } from './useBaseStorageFill';
 import type { ProdStatus } from './useProdStatus';
-
-const barButton = 'min-h-touch min-w-0 text-left hover:brightness-125 active:brightness-125';
 
 interface SiteBurnCardProps {
   summary: SiteBurnSummary;
@@ -98,10 +95,6 @@ export function SiteBurnCard({ summary, repairAgeDays, prodStatus }: SiteBurnCar
     executeBufferRefresh({ siteId, command: buildBufferCommand(siteId) });
   }
 
-  function openStore(storeId: string, storeType: InventoryType): void {
-    setDetailView({ type: 'inventory', storeId, storeName: siteName, storeType });
-  }
-
   return (
     <div className="bg-apxm-surface border border-apxm-accent overflow-hidden">
       <div className="w-full flex items-center justify-between gap-2 p-3">
@@ -180,24 +173,22 @@ export function SiteBurnCard({ summary, repairAgeDays, prodStatus }: SiteBurnCar
         // areas use the padding above instead of making the card taller.
         <div className="-mt-3 grid grid-cols-2 gap-4 px-3">
           {inventory ? (
-            <button
-              type="button"
-              className={barButton}
-              onClick={() => openStore(inventory.storeId, 'BS')}
-            >
-              <CapacityBar label="INV" fill={inventory} />
-            </button>
+            <StoreBarButton
+              storeId={inventory.storeId}
+              storeName={siteName}
+              storeType="BS"
+              fill={inventory}
+            />
           ) : (
             <span />
           )}
           {warehouse && (
-            <button
-              type="button"
-              className={barButton}
-              onClick={() => openStore(warehouse.storeId, 'WAR')}
-            >
-              <CapacityBar label="WAR" fill={warehouse} />
-            </button>
+            <StoreBarButton
+              storeId={warehouse.storeId}
+              storeName={siteName}
+              storeType="WAR"
+              fill={warehouse}
+            />
           )}
         </div>
       )}

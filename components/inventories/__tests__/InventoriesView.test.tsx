@@ -9,7 +9,13 @@ import type { InventoryRow, InventoryType } from '../../../core/inventories';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const row = (type: InventoryType, name: string, ratio: number): InventoryRow => ({
+const row = (
+  type: InventoryType,
+  name: string,
+  ratio: number,
+  planet: string | null = null
+): InventoryRow => ({
+  planet,
   storeId: `${type}-${name}`,
   type,
   name,
@@ -18,9 +24,10 @@ const row = (type: InventoryType, name: string, ratio: number): InventoryRow => 
 });
 const rows = [
   row('CX', 'ANT', 0.1),
-  row('BS', 'Katoa', 0.2),
-  row('BS', 'Montem', 0.9),
-  row('WAR', 'Montem', 0.3),
+  row('BS', 'Katoa', 0.2, 'p-katoa'),
+  row('BS', 'Montem', 0.9, 'p-montem'),
+  row('WAR', 'Montem', 0.3, 'p-montem'),
+  row('WAR', 'Promitor', 0.1, 'p-promitor'),
   row('SHP', 'AVI-0042', 0.4),
   row('SHP', 'AVI-0043', 0.5),
 ];
@@ -57,8 +64,22 @@ describe('InventoriesView', () => {
     expect(labels.slice(0, 5)).toEqual(['ALL', 'CX', 'BS', 'WAR', 'SHP']);
 
     act(() => button('CX').click());
+    act(() => button('SHP').click());
+    expect(bars()).toEqual(['CX', 'SHP', 'SHP']);
+  });
+
+  it('shows a base and its warehouse as one entry under BS or WAR', () => {
+    render(<InventoriesView />);
+    act(() => button('BS').click());
+    expect(bars()).toEqual(['INV', 'INV', 'WAR']);
+    expect(host.textContent).not.toContain('Promitor');
+
     act(() => button('WAR').click());
-    expect(bars()).toEqual(['CX', 'WAR']);
+    act(() => button('BS').click());
+    // Katoa has no warehouse; Promitor has one but no base.
+    expect(bars()).toEqual(['INV', 'WAR', 'WAR']);
+    expect(host.textContent).not.toContain('Katoa');
+    expect(host.textContent).toContain('Promitor');
   });
 
   it('opens at the top even when the tab was scrolled down', () => {
@@ -77,7 +98,7 @@ describe('InventoriesView', () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'mont');
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    expect(bars()).toEqual(['BS', 'WAR']);
+    expect(bars()).toEqual(['INV', 'WAR']);
   });
 
   it('opens the ship sheet from a ship row', () => {
@@ -90,7 +111,13 @@ describe('InventoriesView', () => {
     });
   });
 
-  it('opens the contents of any other row', () => {
+  it("opens a base's warehouse from its own bar", () => {
+    render(<InventoriesView />);
+    act(() => host.querySelector<HTMLElement>('[aria-label^="WAR 30%"]')!.click());
+    expect(useGameState.getState().detailView).toMatchObject({ storeId: 'WAR-Montem', storeType: 'WAR' });
+  });
+
+  it('opens the base store from its name', () => {
     render(<InventoriesView />);
     act(() => [...host.querySelectorAll('button')].find((b) => b.textContent!.includes('Katoa'))!.click());
     expect(useGameState.getState().detailView).toEqual({
@@ -114,7 +141,7 @@ describe('InventoriesView', () => {
 describe('InventoriesPanel', () => {
   it('shows the five fullest and opens the INV tab', () => {
     render(<InventoriesPanel />);
-    expect(bars()).toEqual(['BS', 'SHP', 'SHP', 'WAR', 'BS']);
+    expect(bars()).toEqual(['INV', 'SHP', 'SHP', 'WAR', 'INV']);
     act(() => button('View\u00a0all').click());
     expect(useGameState.getState().activeTab).toBe('inventories');
   });

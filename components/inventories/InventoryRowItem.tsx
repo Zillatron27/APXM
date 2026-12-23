@@ -1,6 +1,7 @@
 import type { InventoryRow } from '../../core/inventories';
 import { CapacityBar } from '../shared';
 import { useGameState } from '../../stores/gameState';
+import { STORE_LABELS } from './StoreBarButton';
 
 interface InventoryRowItemProps {
   row: InventoryRow;
@@ -8,7 +9,7 @@ interface InventoryRowItemProps {
   boxed?: boolean;
 }
 
-/** One inventory: name, then its type and fill. Opens its contents, or the ship sheet for a ship. */
+/** One inventory: name, then its label and fill. Opens its contents, or the ship sheet for a ship. */
 export function InventoryRowItem({ row, boxed = false }: InventoryRowItemProps) {
   const setDetailView = useGameState((s) => s.setDetailView);
   const { storeId, shipId, name, type, fill } = row;
@@ -28,7 +29,7 @@ export function InventoryRowItem({ row, boxed = false }: InventoryRowItemProps) 
       }
     >
       <span className="truncate text-sm text-apxm-text">{name}</span>
-      <CapacityBar label={type} fill={fill} />
+      <CapacityBar label={STORE_LABELS[type]} fill={fill} />
     </button>
   );
 }

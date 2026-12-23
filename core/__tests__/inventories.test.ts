@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { fullestInventories, listInventories, type InventoryRow } from '../inventories';
+import { fullestInventories, groupByPlace, listInventories, type InventoryRow } from '../inventories';
 import { calculateSiteBurn } from '../burn';
 import { clearAllEntityStores, useShipsStore, useSitesStore, useStorageStore } from '../../stores/entities';
 import { useWarehouseStore } from '../../stores/warehouses';
@@ -56,6 +56,7 @@ describe('listInventories', () => {
       store('b2', 'site-2', 'STORE'),
       store('ws-cx', 'wh-cx', 'WAREHOUSE_STORE'),
     ]);
+    expect(list().find((r) => r.type === 'WAR')?.planet).toBe('VH-331a');
     expect(list().map((r) => `${r.type} ${r.name}`)).toEqual([
       'CX ANT',
       'BS Katoa',
@@ -83,6 +84,29 @@ describe('listInventories', () => {
     expect(list().map((r) => [r.type, r.fill.ratio, r.fill.isFull])).toEqual([
       ['BS', 1, true],
       ['SHP', 1, false],
+    ]);
+  });
+});
+
+describe('groupByPlace', () => {
+  const row = (type: InventoryRow['type'], name: string, planet: string | null = null) =>
+    ({ storeId: `${type}-${name}`, type, name, planet }) as InventoryRow;
+
+  it('pairs each base with the warehouse on its planet and keeps the rest single', () => {
+    const rows = [
+      row('CX', 'ANT'),
+      row('BS', 'Katoa', 'UV-351a'),
+      row('BS', 'Montem', 'OT-580b'),
+      row('WAR', 'Montem', 'OT-580b'),
+      row('WAR', 'Promitor', 'VH-331a'),
+      row('SHP', 'AVI-0042'),
+    ];
+    expect(groupByPlace(rows).map((p) => [p.main.storeId, p.warehouse?.storeId])).toEqual([
+      ['CX-ANT', undefined],
+      ['BS-Katoa', undefined],
+      ['BS-Montem', 'WAR-Montem'],
+      ['WAR-Promitor', undefined],
+      ['SHP-AVI-0042', undefined],
     ]);
   });
 });
