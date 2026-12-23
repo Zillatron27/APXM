@@ -14,6 +14,17 @@ describe('parseApexDuration', () => {
     );
   });
 
+  it.each([
+    ['1 day 6h 31m', 1],
+    ['2 days 6h 31m', 2],
+  ])('parses days spelled out: %s', (text, days) => {
+    expect(parseApexDuration(text)).toBe((days * 24 * 3600 + 6 * 3600 + 31 * 60) * 1000);
+  });
+
+  it('returns null rather than dropping a unit it does not know', () => {
+    expect(parseApexDuration('1 week 6h 31m')).toBeNull();
+  });
+
   it('returns null when no duration tokens are present', () => {
     expect(parseApexDuration('--')).toBeNull();
     expect(parseApexDuration('')).toBeNull();

@@ -86,9 +86,10 @@ export function arrivalClock(etaMs: number): string {
 }
 
 /**
- * Parses an APEX duration string ("2h 54m 25s", "1d 3h 10m") to milliseconds.
- * Returns null when no duration tokens are found — callers should omit the
- * arrival clock rather than show one derived from a misread.
+ * Parses an APEX duration string ("2h 54m 25s", "1 day 6h 31m") to milliseconds.
+ * Returns null when nothing matches or any number is left unread (a unit not
+ * handled here) — callers should omit the arrival clock rather than show one
+ * derived from a misread.
  */
 export function parseApexDuration(text: string): number | null {
   const unitMs: Record<string, number> = {
@@ -99,11 +100,12 @@ export function parseApexDuration(text: string): number | null {
   };
   let total = 0;
   let matched = false;
-  for (const [, count, unit] of text.matchAll(/(\d+)\s*([dhms])\b/g)) {
-    total += Number(count) * unitMs[unit];
+  const unread = text.replace(/(\d+)\s*(days?|[dhms])\b/gi, (_token, count, unit) => {
+    total += Number(count) * unitMs[unit[0].toLowerCase()];
     matched = true;
-  }
-  return matched ? total : null;
+    return '';
+  });
+  return matched && !/\d/.test(unread) ? total : null;
 }
 
 /**
