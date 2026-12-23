@@ -167,8 +167,10 @@ export function SiteBurnCard({ summary, repairAgeDays, prodStatus }: SiteBurnCar
       </div>
 
       {(inventory || warehouse) && (
-        <div className="flex gap-4 px-3 pb-2">
-          {inventory && <CapacityBar label="INV" fill={inventory} />}
+        // Fixed halves, so INV bars line up and compare across cards even
+        // where a base has no warehouse.
+        <div className="grid grid-cols-2 gap-4 px-3 pb-2">
+          {inventory ? <CapacityBar label="INV" fill={inventory} /> : <span />}
           {warehouse && <CapacityBar label="WAR" fill={warehouse} />}
         </div>
       )}

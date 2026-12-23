@@ -42,7 +42,7 @@ export function CapacityBar({ label, fill }: CapacityBarProps) {
     <div
       role="img"
       aria-label={describe(label, fill)}
-      className="flex min-w-0 flex-1 items-center gap-1.5 whitespace-nowrap font-mono text-[10px]"
+      className="flex min-w-0 items-center gap-1.5 whitespace-nowrap font-mono text-[10px]"
     >
       <span className="text-apxm-text/70">{label}</span>
       <div className="flex h-2 min-w-0 flex-1 overflow-hidden rounded-sm bg-apxm-bg">
