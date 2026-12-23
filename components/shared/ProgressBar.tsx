@@ -27,7 +27,8 @@ export function ProgressBar({ current, max, color, label, unit }: ProgressBarPro
   return (
     <div className="flex items-center gap-2">
       <span className="w-12 shrink-0 text-xs text-apxm-text/70">{label}</span>
-      <span className="w-24 shrink-0 text-right text-xs font-mono text-apxm-text/70 tabular-nums whitespace-nowrap">
+      {/* Fits the longest usual value, "999.9 / 999.9 m³". */}
+      <span className="w-[16ch] shrink-0 text-right text-xs font-mono text-apxm-text/70 tabular-nums whitespace-nowrap">
         {formatQty(current)} / {formatQty(max)}
         {unit && <span className="text-apxm-text/55"> {unit}</span>}
       </span>
