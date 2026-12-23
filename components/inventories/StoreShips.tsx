@@ -1,10 +1,12 @@
 import { useState, type ReactNode } from 'react';
+import { calculateHoldFill } from '../../core/storage-fill';
 import { formatEta } from '../../lib/fleet-utils';
 import { runShipUnload } from '../../lib/ship-actions';
 import { useGameState } from '../../stores/gameState';
 import { useLoadableMaterials } from '../fleet/useLoadableMaterials';
-import { btnSecondary } from '../shared';
+import { btnSecondary, CapacityBar } from '../shared';
 import type { ShipDetail } from '../views/hooks';
+import { STORE_LABELS } from './StoreBarButton';
 import { useShipsAtStore } from './useShipsAtStore';
 
 interface StoreShipsProps {
@@ -58,7 +60,7 @@ export function StoreShips({ storeId, canLoad, onLoad }: StoreShipsProps) {
   );
 }
 
-/** Name over a line of small print; opens the ship sheet. */
+/** Name over a line of detail; opens the ship sheet. */
 function ShipName({ ship, children }: { ship: ShipDetail; children: ReactNode }) {
   const setDetailView = useGameState((s) => s.setDetailView);
   return (
@@ -98,11 +100,11 @@ function DockedShip({ ship, canLoad, onLoad }: DockedShipProps) {
     setError(result.error);
   };
 
-  const button = `min-h-touch shrink-0 px-3 ${btnSecondary} disabled:opacity-30 disabled:shadow-none disabled:cursor-not-allowed`;
+  const button = `w-20 min-h-touch shrink-0 ${btnSecondary} disabled:opacity-30 disabled:shadow-none disabled:cursor-not-allowed`;
   return (
-    <li className="border-t border-apxm-surface">
+    <li className="border-t border-apxm-surface py-1.5">
       <div className="flex items-center gap-2">
-        <ShipName ship={ship}>{unloading ? 'Unloading...' : describeHold(ship)}</ShipName>
+        <ShipName ship={ship}>{unloading ? 'Unloading...' : <HoldBar ship={ship} />}</ShipName>
         <button
           type="button"
           aria-label={`Unload ${ship.name}`}
@@ -127,9 +129,14 @@ function DockedShip({ ship, canLoad, onLoad }: DockedShipProps) {
   );
 }
 
-function describeHold({ cargo, cargoVolume }: ShipDetail): string {
+/** The same bar the INV tab gives a ship: the fuller of weight and volume. */
+function HoldBar({ ship: { cargo, cargoVolume } }: { ship: ShipDetail }) {
   if (cargo.max === 0) return 'Hold data unavailable';
-  if (cargo.current === 0) return 'Hold empty';
-  const ratio = Math.max(cargo.current / cargo.max, cargoVolume.current / cargoVolume.max);
-  return `Hold ${Math.floor(ratio * 100)}% full`;
+  const fill = calculateHoldFill({
+    weightLoad: cargo.current,
+    weightCapacity: cargo.max,
+    volumeLoad: cargoVolume.current,
+    volumeCapacity: cargoVolume.max,
+  });
+  return <CapacityBar label={STORE_LABELS.SHP} fill={fill} onBackground />;
 }

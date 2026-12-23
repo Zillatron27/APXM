@@ -7,7 +7,7 @@
 import type { PrunApi } from '../types/prun-api';
 import type { SiteBurnSummary } from './burn';
 import { stockOf } from './refuel';
-import { calculateStoreFill, getBaseStorageFill, type StoreFill } from './storage-fill';
+import { calculateHoldFill, calculateStoreFill, getBaseStorageFill, type StoreFill } from './storage-fill';
 import { extractPlanetNaturalId, getEntityDisplayName } from '../lib/address';
 import { useShipsStore } from '../stores/entities/ships';
 import { useSitesStore } from '../stores/entities/sites';
@@ -82,8 +82,7 @@ export function listInventories(burnSummaries: SiteBurnSummary[], now: number): 
           storeId: store.id,
           type: 'SHP',
           name: ship.name || ship.registration,
-          // A full hold is a well-loaded ship, not a problem to flag.
-          fill: { ...calculateStoreFill(store), isFull: false },
+          fill: calculateHoldFill(store),
           shipId: ship.id,
         };
       }

@@ -110,11 +110,11 @@ describe('ships in the contents sheet', () => {
 
   it('unloads a docked ship, but not an empty one', async () => {
     act(() => button('SHIPS')!.click());
-    expect(host.textContent).toContain('Hold empty');
+    expect(host.textContent).toContain('0% t');
     expect(unloadDora().disabled).toBe(true);
 
     fillHold();
-    expect(host.textContent).toContain('Hold 50% full');
+    expect(host.textContent).toContain('50% t');
     runShipUnload.mockResolvedValue({ ok: true });
     await act(async () => unloadDora().click());
     expect(runShipUnload).toHaveBeenCalledExactlyOnceWith('AVI-001');
