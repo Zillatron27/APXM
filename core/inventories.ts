@@ -6,7 +6,8 @@
 
 import type { PrunApi } from '../types/prun-api';
 import type { SiteBurnSummary } from './burn';
-import { calculateStoreFill, getBaseStorageFill, type StoreFill } from './storage-fill';
+import { stockOf } from './refuel';
+import { calculateHoldFill, calculateStoreFill, getBaseStorageFill, type StoreFill } from './storage-fill';
 import { extractPlanetNaturalId, getEntityDisplayName } from '../lib/address';
 import { useShipsStore } from '../stores/entities/ships';
 import { useSitesStore } from '../stores/entities/sites';
@@ -81,8 +82,7 @@ export function listInventories(burnSummaries: SiteBurnSummary[], now: number): 
           storeId: store.id,
           type: 'SHP',
           name: ship.name || ship.registration,
-          // A full hold is a well-loaded ship, not a problem to flag.
-          fill: { ...calculateStoreFill(store), isFull: false },
+          fill: calculateHoldFill(store),
           shipId: ship.id,
         };
       }
@@ -114,6 +114,33 @@ export function groupByPlace(rows: InventoryRow[]): InventoryPlace[] {
     if (row.type === 'WAR' && onSamePlanet(row, 'BS')) return [];
     return { main: row, warehouse: row.type === 'BS' ? onSamePlanet(row, 'WAR') : undefined };
   });
+}
+
+export interface MaterialMatch {
+  ticker: string;
+  total: number;
+  /** Free stock, base and warehouse together, at each place that has some. */
+  amounts: Map<InventoryPlace, number>;
+}
+
+/**
+ * Where a material is held, if the search is exactly the ticker of one. Half a
+ * ticker is not matched, so typing a place's name does not bring up materials.
+ */
+export function findMaterial(places: InventoryPlace[], search: string): MaterialMatch | null {
+  const ticker = search.trim().toUpperCase();
+  const amounts = new Map<InventoryPlace, number>();
+  let total = 0;
+  for (const place of places) {
+    let amount = 0;
+    for (const row of [place.main, place.warehouse]) {
+      const store = row && useStorageStore.getState().getById(row.storeId);
+      if (store) amount += stockOf(store, ticker);
+    }
+    if (amount > 0) amounts.set(place, amount);
+    total += amount;
+  }
+  return total > 0 ? { ticker, total, amounts } : null;
 }
 
 /** The fullest few, with any FULL or FULL IN warning ahead of the rest. */

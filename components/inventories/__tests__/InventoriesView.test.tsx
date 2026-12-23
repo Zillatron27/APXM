@@ -5,6 +5,7 @@ import { InventoriesView } from '../InventoriesView';
 import { InventoriesPanel } from '../InventoriesPanel';
 import { useGameState } from '../../../stores/gameState';
 import { useStorageStore } from '../../../stores/entities/storage';
+import { createStorageWithItems } from '../../../__tests__/fixtures/factories';
 import type { InventoryRow, InventoryType } from '../../../core/inventories';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -38,6 +39,12 @@ let root: Root;
 const render = (ui: React.ReactElement) => act(() => root.render(ui));
 const bars = () =>
   [...host.querySelectorAll('[role=img]')].map((b) => b.getAttribute('aria-label')!.split(' ')[0]);
+const type = (text: string) =>
+  act(() => {
+    const input = host.querySelector('input')!;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, text);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
 const button = (text: string) =>
   [...host.querySelectorAll('button')].find((b) => b.textContent?.trim() === text)!;
 
@@ -58,24 +65,24 @@ afterEach(() => {
 });
 
 describe('InventoriesView', () => {
-  it('orders the filters ALL, CX, BS, WAR, SHP and combines them', () => {
+  it('orders the filters ALL, CX, INV, WAR, SHP and combines them', () => {
     render(<InventoriesView />);
     const labels = [...host.querySelectorAll('button')].map((b) => b.textContent!.trim());
-    expect(labels.slice(0, 5)).toEqual(['ALL', 'CX', 'BS', 'WAR', 'SHP']);
+    expect(labels.slice(0, 5)).toEqual(['ALL', 'CX', 'INV', 'WAR', 'SHP']);
 
     act(() => button('CX').click());
     act(() => button('SHP').click());
     expect(bars()).toEqual(['CX', 'SHP', 'SHP']);
   });
 
-  it('shows a base and its warehouse as one entry under BS or WAR', () => {
+  it('shows a base and its warehouse as one entry under INV or WAR', () => {
     render(<InventoriesView />);
-    act(() => button('BS').click());
+    act(() => button('INV').click());
     expect(bars()).toEqual(['INV', 'INV', 'WAR']);
     expect(host.textContent).not.toContain('Promitor');
 
     act(() => button('WAR').click());
-    act(() => button('BS').click());
+    act(() => button('INV').click());
     // Katoa has no warehouse; Promitor has one but no base.
     expect(bars()).toEqual(['INV', 'WAR', 'WAR']);
     expect(host.textContent).not.toContain('Katoa');
@@ -93,11 +100,26 @@ describe('InventoriesView', () => {
 
   it('searches by name whatever the case', () => {
     render(<InventoriesView />);
-    const input = host.querySelector('input')!;
-    act(() => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'mont');
-      input.dispatchEvent(new Event('input', { bubbles: true }));
+    type('mont');
+    expect(bars()).toEqual(['INV', 'WAR']);
+  });
+
+  it('finds the places holding a material, and how much', () => {
+    useStorageStore.setState({
+      entities: new Map(
+        [
+          ['BS-Montem', 1200],
+          ['WAR-Montem', 34],
+        ].map(([id, amount]) => [
+          id as string,
+          createStorageWithItems(id as string, [{ ticker: 'RAT', name: 'Rations', amount: amount as number }]),
+        ])
+      ),
     });
+    render(<InventoriesView />);
+    type('rat');
+    expect(host.textContent).toContain('RAT: 1,234 in 1 place');
+    expect(host.textContent).toContain('1,234 RAT');
     expect(bars()).toEqual(['INV', 'WAR']);
   });
 

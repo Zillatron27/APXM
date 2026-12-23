@@ -22,23 +22,31 @@ afterEach(() => {
   host.remove();
 });
 
-const toggle = (label: string) =>
-  act(() => host.querySelector<HTMLButtonElement>(`[aria-label="Show ${label} panel"]`)!.click());
+const button = (panel: string, label: string) =>
+  [...host.querySelectorAll<HTMLButtonElement>(`[aria-label="${panel} panel"] button`)].find(
+    (b) => b.textContent === label
+  )!;
+const tap = (panel: string, label: string) => act(() => button(panel, label).click());
 const status = () => host.querySelector('#status')!.textContent!;
 
 describe('StatusPanelsSetting', () => {
-  it('has a switch for every movable panel, all on to start', () => {
-    const switches = [...host.querySelectorAll('[role=switch]')];
-    expect(switches).toHaveLength(STATUS_PANEL_IDS.length);
-    expect(switches.every((s) => s.getAttribute('aria-checked') === 'true')).toBe(true);
+  it('has a selector for every movable panel, all shown to start', () => {
+    const pressed = [...host.querySelectorAll('[role=group] [aria-pressed=true]')];
+    expect(pressed.map((b) => b.textContent)).toEqual(STATUS_PANEL_IDS.map(() => 'Show'));
     expect(status()).toContain('Inventories');
   });
 
   it('hides a panel on the Status tab and brings it back', () => {
-    toggle('Inventories');
+    tap('Inventories', 'Hide');
     expect(status()).not.toContain('Inventories');
     expect(status()).toContain('Fleet');
-    toggle('Inventories');
+    expect(button('Inventories', 'Hide').getAttribute('aria-pressed')).toBe('true');
+    tap('Inventories', 'Show');
+    expect(status()).toContain('Inventories');
+  });
+
+  it('does nothing when the chosen option is tapped again', () => {
+    tap('Inventories', 'Show');
     expect(status()).toContain('Inventories');
   });
 });

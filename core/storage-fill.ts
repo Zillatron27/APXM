@@ -67,6 +67,11 @@ export function calculateStoreFill(
   return { ...fuller, isFull: fuller.ratio >= FULL_RATIO, fullInDays: null };
 }
 
+/** Fill of a ship's hold. A full one is a well-loaded ship, not a problem to flag. */
+export function calculateHoldFill(hold: StoreCapacity): StoreFill {
+  return { ...calculateStoreFill(hold), isFull: false };
+}
+
 /**
  * Days until the store fills at the base's net daily output. Infinity when it
  * is not filling; null when a material's size is unknown, since leaving it out

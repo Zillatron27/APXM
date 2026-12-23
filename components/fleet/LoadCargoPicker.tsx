@@ -5,16 +5,16 @@ import { runShipLoadCargo } from '../../lib/ship-actions';
 import { useLoadableMaterials, LOADABLE_REASON_TEXT } from './useLoadableMaterials';
 import { useMaterialsStore } from '../../stores/reference';
 import { isConsumable } from '../../lib/material-lookup';
+import { compareByCategory } from '../../lib/material-sort';
 import type { LoadableMaterial, LoadPick } from '../../core/load-cargo';
 
-type CargoFilter = 'all' | 'inv' | 'war' | 'consumables' | 'other';
+export type CargoFilter = 'all' | 'inv' | 'war' | 'consumables';
 
 const FILTER_MATCHES: Record<CargoFilter, (row: LoadableMaterial) => boolean> = {
   all: () => true,
   inv: (row) => row.source === 'INV',
   war: (row) => row.source === 'WAR',
   consumables: (row) => isConsumable(row.ticker),
-  other: (row) => !isConsumable(row.ticker),
 };
 
 /** Quick-add denominations, scaled to the row's cap like the desktop drop
@@ -31,7 +31,11 @@ const rowKey = (row: { ticker: string; sourceStoreId: string }) =>
 
 interface LoadCargoPickerProps {
   shipId: string;
-  /** Back to the ship detail body (the picker is a sub-mode of the sheet). */
+  /** Filter to start on; all stock by default. */
+  initialFilter?: CargoFilter;
+  /** Names the ship when the sheet's own title does not. */
+  heading?: string;
+  /** Back to the sheet's own body (the picker is a sub-mode of the sheet). */
   onClose: () => void;
 }
 
@@ -43,9 +47,15 @@ interface LoadCargoPickerProps {
  * material's own fit; the combined batch must also fit — the footer shows the
  * remaining hold space as amounts change and LOAD gates on it.
  */
-export function LoadCargoPicker({ shipId, onClose }: LoadCargoPickerProps) {
+export function LoadCargoPicker({
+  shipId,
+  initialFilter = 'all',
+  heading,
+  onClose,
+}: LoadCargoPickerProps) {
   const list = useLoadableMaterials(shipId);
-  const [filter, setFilter] = useState<CargoFilter>('all');
+  const [filter, setFilter] = useState<CargoFilter>(initialFilter);
+  const [sort, setSort] = useState<'name' | 'category'>('name');
   const [picks, setPicks] = useState<Record<string, LoadPick>>({});
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -134,8 +144,9 @@ export function LoadCargoPicker({ shipId, onClose }: LoadCargoPickerProps) {
     return Math.max(0, Math.min(row.maxUnits, fits));
   };
 
-  const countOf = (id: CargoFilter) => list.materials.filter(FILTER_MATCHES[id]).length;
+  // Already listed A–Z.
   const visible = list.materials.filter(FILTER_MATCHES[filter]);
+  if (sort === 'category') visible.sort((a, b) => compareByCategory(a.ticker, b.ticker));
   // Rows for one material look the same, so say where each is from. Another
   // ship's stock has no filter of its own, so it always says so.
   const needsSourceTag = (row: LoadableMaterial) =>
@@ -147,21 +158,38 @@ export function LoadCargoPicker({ shipId, onClose }: LoadCargoPickerProps) {
           hold's free space, same bar idiom as the ship card. -m/p-4 counters
           the sheet's padding so the pinned strip spans edge to edge. */}
       <div className="sticky -top-4 z-10 -mx-4 space-y-1 border-b border-apxm-surface bg-apxm-bg px-4 pb-2 pt-4 -mt-4">
+        {heading && <p className="pb-1 text-sm text-apxm-text">{heading}</p>}
         <ProgressBar label="Weight" current={totals.weight} max={list.freeWeight} color="cargo" unit="t" />
         <ProgressBar label="Vol" current={totals.volume} max={list.freeVolume} color="cargo" unit="m³" />
       </div>
-      <FilterBar<CargoFilter>
-        options={[
-          { id: 'all', label: 'ALL', count: countOf('all') },
-          { id: 'inv', label: 'INV', count: countOf('inv') },
-          { id: 'war', label: 'WAR', count: countOf('war') },
-          // No counts: five would not fit across a narrow phone.
-          { id: 'consumables', label: 'CONS' },
-          { id: 'other', label: 'OTHER' },
-        ]}
-        activeFilters={new Set([filter])}
-        onChange={setFilter}
-      />
+      {/* What to show on the left, what order on the right. No counts: they
+          would not fit beside the sorts on a narrow phone. The bars drop
+          their own margin, as this column already spaces its rows. */}
+      <div className="flex justify-between [&>*]:mb-0">
+        <FilterBar<CargoFilter>
+          options={[
+            { id: 'all', label: 'ALL' },
+            { id: 'inv', label: 'INV' },
+            { id: 'war', label: 'WAR' },
+            { id: 'consumables', label: 'CONS' },
+          ]}
+          activeFilters={new Set([filter])}
+          onChange={setFilter}
+        />
+        <FilterBar<'name' | 'category'>
+          options={[
+            { id: 'name', label: 'A–Z' },
+            { id: 'category', label: 'CAT' },
+          ]}
+          activeFilters={new Set([sort])}
+          onChange={setSort}
+        />
+      </div>
+      {visible.length === 0 && (
+        <p className="py-4 text-center text-sm text-apxm-muted">
+          Nothing to load under this filter
+        </p>
+      )}
       <div className="space-y-1">
         {visible.map((m) => {
           const chips = quickAmounts(m.maxUnits);

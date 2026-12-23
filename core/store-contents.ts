@@ -1,6 +1,7 @@
 /** What a store holds, one line per material. */
 
 import type { PrunApi } from '../types/prun-api';
+import { compareByCategory } from '../lib/material-sort';
 
 export interface StoreContentsLine {
   id: string;
@@ -12,7 +13,7 @@ export interface StoreContentsLine {
   volume: number;
 }
 
-export type ContentsSort = 'name' | 'most' | 'least';
+export type ContentsSort = 'name' | 'category' | 'most' | 'least';
 
 /**
  * Free stock is added up per material. Shipments stay separate, so stock never
@@ -45,6 +46,8 @@ function compareLines(a: StoreContentsLine, b: StoreContentsLine, sort: Contents
   switch (sort) {
     case 'name':
       return byTicker;
+    case 'category':
+      return compareByCategory(a.material.ticker, b.material.ticker);
     case 'most':
       return b.material.amount - a.material.amount || byTicker;
     case 'least':

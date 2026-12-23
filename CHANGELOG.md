@@ -6,6 +6,8 @@
 
 - **Inventories panel on the Status tab** — your fullest stores, with a new INV tab listing every exchange warehouse, base (with its planet's warehouse beside it), other planet warehouse and ship, filtered by type or searched by name (based on rPrun's `XIT INV`) (#128)
 - **Inventory contents** — tap a base, warehouse or exchange in the inventories, or a base's INV or WAR bar, to see its weight, volume and materials (#128)
+- **Load and unload from an inventory** — an inventory's contents list your ships docked there or on their way, with UNLOAD and LOAD for docked ones, as on the ship's own sheet. A rocket on the INV tab marks these places: filled when a ship is docked, outlined when one is only inbound
+- **Find a material** — search the INV tab for a ticker, e.g. RAT, to see how much you hold and where
 - **Show, hide or collapse Status panels** — Settings > Status Panels turns any of the movable panels on or off. All of them can now be collapsed, and stay that way after a reload
 - **Storage and warehouse bars on each base** — how full they are by weight or volume, whichever is fuller, with inbound cargo shown fainter. A full store says FULL, and a base about to fill before its next resupply says so, e.g. FULL IN 2D (based on rPrun's `XIT BS`) (#127)
 - **Inbound ship cargo counts toward a base's burn** (matches rPrun's BURN) — cargo on your ships flying to a base's planet counts as stock in days remaining and need, with a per-base rocket toggle on the BURN sheet to exclude it (lit = counted, as in rPrun)
@@ -14,6 +16,9 @@
 
 ### Changed
 
+- **CAT sort** — groups materials by category, as in APEX's inventories. It is in inventory contents and Load Cargo, where it replaces the OTHER filter, and in the Empire panel, where it replaces TYPE. Load Cargo's filters no longer show counts, to make room
+- Detail sheets open to a fixed height, so buttons stay put when you switch or filter
+- Filters have a larger tap area on every screen
 - Settings moved from the tab bar to a cog in the header, next to the notifications bell, to make room for INV
 - PROD shows the count when every building is running, e.g. a green 15/15, instead of a tick
 - Contracts filter ACTIVE is now **CLOSED** and follows the game's own status: it shows accepted, in-progress contracts only. Offers not yet accepted show under PENDING when the acceptance is yours, otherwise under ALL. The Contracts tab now opens on ALL, like the other tabs
@@ -28,6 +33,7 @@
 - **Old burn data shown as just updated** — loading APEX marked every base "updated", even when its workforce and production came from the cache and could be a day old. Each base now shows when those last arrived ("cached · 3h ago"), and the 24-hour cache limit applies to each base separately
 - **Layout stretching sideways on long-press** — in Firefox, selecting text near the right edge no longer pushes the layout off the screen (#124)
 - **Send Ship arrival time on flights over a day** — the arrival clock ignored the days, so it could read 24 hours or more early
+- **Empire sort** — materials with no known category sorted first instead of last
 - **Phantom shortage on balanced materials** — a base making exactly as much of a material as it uses could show a red rate, a need of +1 and count as GREEN; it now shows no need and counts as INF
 - **Planet warehouses in Load Cargo and Refuel** — stock in a warehouse on the planet your ship is at is now offered; before, only the base store and exchange warehouses were (#125). A material held in both places is listed once for each, so you can load from either, and Load Cargo has INV and WAR filters
 - **Keyboard opening in Send Ship** — picking a destination no longer brings up the on-screen keyboard over the flight controls (#126)

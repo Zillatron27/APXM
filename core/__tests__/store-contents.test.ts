@@ -35,8 +35,9 @@ const show = (sort: ContentsSort) =>
 const shipments = ['RAT 30 shipment', '? 7 shipment'];
 
 describe('listStoreContents', () => {
-  it('sorts by name and by amount either way, always with shipments last', () => {
+  it('sorts by name, category and amount either way, always with shipments last', () => {
     expect(show('name')).toEqual(['FE 10', 'GRN 20', 'RAT 6', 'ZZZ 40', ...shipments]);
+    expect(show('category')).toEqual(['GRN 20', 'RAT 6', 'FE 10', 'ZZZ 40', ...shipments]);
     expect(show('most')).toEqual(['ZZZ 40', 'GRN 20', 'FE 10', 'RAT 6', ...shipments]);
     expect(show('least')).toEqual(['RAT 6', 'FE 10', 'GRN 20', 'ZZZ 40', ...shipments]);
   });

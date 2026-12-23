@@ -1,10 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { useGameState, type DetailView } from '../../stores/gameState';
+import type { InventoryType } from '../../core/inventories';
 import { ProductionView } from '../production';
 import { BurnDetailView, RepairDetailView } from '../burn';
 import { ShipDetailView } from '../fleet';
 import { InventoryDetailView } from '../inventories';
 import { ContractDetailView, ContractTerminateButton } from '../contracts';
+
+const storeLabels: Record<InventoryType, string> = {
+  CX: 'Exchange',
+  BS: 'Base',
+  WAR: 'Warehouse',
+  SHP: 'Ship',
+};
 
 const detailLabels: Record<Exclude<DetailView['type'], 'inventory'>, string> = {
   production: 'Production',
@@ -17,7 +25,7 @@ const detailLabels: Record<Exclude<DetailView['type'], 'inventory'>, string> = {
 /** What the sheet shows, above its title. A base and its warehouse share a name. */
 function detailLabel(detailView: DetailView): string {
   return detailView.type === 'inventory'
-    ? `${detailView.storeType} inventory`
+    ? `${storeLabels[detailView.storeType]} inventory`
     : detailLabels[detailView.type];
 }
 
@@ -40,6 +48,9 @@ function detailTitle(detailView: DetailView): string {
  * Driven by gameState.detailView — the single source of truth for which
  * detail (if any) is open. A peek you pull up to check status and flick away,
  * not a place you navigate to; the tab bar stays put underneath.
+ *
+ * The height is fixed, so nothing the user is tapping moves when a filter or
+ * switch changes how much there is to show.
  *
  * Animation: `shown` drives an enter/exit transition. Closing animates the
  * panel down, then clears detailView after the transition. An external clear
@@ -93,7 +104,7 @@ export function DetailSheet() {
 
       {/* Panel */}
       <div
-        className={`relative max-h-[85%] flex flex-col bg-apxm-bg border-t border-apxm-surface transition-transform duration-200 ease-out motion-reduce:transition-none ${
+        className={`relative h-[85%] flex flex-col bg-apxm-bg border-t border-apxm-surface transition-transform duration-200 ease-out motion-reduce:transition-none ${
           shown ? 'translate-y-0' : 'translate-y-full'
         }`}
       >
