@@ -17,6 +17,8 @@
 
 ### Fixed
 
+- **Base refresh claiming success without data** — it reported success after a fixed 1.5s whether or not anything had arrived. It now finishes when the base's workforce and production arrive, usually in under half a second, and shows an error if they don't. Refreshing a base again before reloading the page finishes at once, because APEX only sends that data once per page load
+- **Base refresh failing while APEX is still loading** — it now waits for APEX to finish
 - **Old burn data shown as just updated** — loading APEX marked every base "updated", even when its workforce and production came from the cache and could be a day old. Each base now shows when those last arrived ("cached · 3h ago"), and the 24-hour cache limit applies to each base separately
 - **Layout stretching sideways on long-press** — in Firefox, selecting text near the right edge no longer pushes the layout off the screen (#124)
 - **Send Ship arrival time on flights over a day** — the arrival clock ignored the days, so it could read 24 hours or more early

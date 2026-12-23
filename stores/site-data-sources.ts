@@ -60,6 +60,14 @@ export function deriveBurnEntry(sources: SiteBurnSources | undefined): SiteSourc
   };
 }
 
+/**
+ * True once both parts have arrived live since the page loaded (or since the
+ * last reconnect, which clears the store).
+ */
+export function isBurnDataLive(siteId: string): boolean {
+  return deriveBurnEntry(useSiteSourceStore.getState().getById(siteId))?.source === 'websocket';
+}
+
 /** Burn entries for every base whose burn data has arrived. */
 export function deriveBurnEntries(
   allSources: Map<string, SiteBurnSources>

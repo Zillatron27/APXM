@@ -4,7 +4,10 @@
  * (BtnRemove removes it) → FormComponent renders on card open. Shared by
  * the navigator and buffer-refresh engine tests for the #84 card cleanup.
  */
-export function buildApexStack({ existingCards = [] as string[] } = {}) {
+export function buildApexStack({
+  existingCards = [] as string[],
+  onCardOpen = () => {},
+} = {}) {
 
   document.body.innerHTML = '';
   const container = document.createElement('div');
@@ -22,13 +25,18 @@ export function buildApexStack({ existingCards = [] as string[] } = {}) {
     const li = document.createElement('li');
     const remove = document.createElement('button');
     remove.className = 'BtnRemove__btnRemove___abc';
-    remove.addEventListener('click', () => li.remove());
+    remove.addEventListener('click', (e) => {
+      // Deleting a card does not also open it.
+      e.stopPropagation();
+      li.remove();
+    });
     li.appendChild(remove);
     const sub = document.createElement('h4');
     sub.className = 'Stack__commandSubTitle___x';
     sub.textContent = command;
     li.appendChild(sub);
     li.addEventListener('click', () => {
+      onCardOpen();
       // Opening a card renders its buffer form.
       if (!container.querySelector('[class*="FormComponent__container"]')) {
         const form = document.createElement('div');

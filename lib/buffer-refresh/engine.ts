@@ -15,6 +15,7 @@
 import type { BufferRefreshOptions, BufferRefreshStep } from './types';
 import { useRefreshState } from '../../stores/refreshState';
 import { useSitesStore } from '../../stores/entities';
+import { isBurnDataLive, useSiteSourceStore } from '../../stores/site-data-sources';
 import {
   getContainer,
   isAtStacksTopLevel,
@@ -23,6 +24,7 @@ import {
   applyRefreshHide,
   restoreContainerStyles,
   findBufferStackHeader,
+  findBackNav,
   findAddNewCardButton,
   getCommandInput,
   findCreateButton,
@@ -43,8 +45,20 @@ export class BufferRefreshError extends Error {
   }
 }
 
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+/** Resolves true once the base's workforce and production are both live, false on timeout. */
+function waitForBurnData(siteId: string, timeoutMs: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const finish = (arrived: boolean) => {
+      clearTimeout(timer);
+      unsubscribe();
+      resolve(arrived);
+    };
+    const timer = setTimeout(() => finish(false), timeoutMs);
+    const unsubscribe = useSiteSourceStore.subscribe(() => {
+      if (isBurnDataLive(siteId)) finish(true);
+    });
+    if (isBurnDataLive(siteId)) finish(true);
+  });
 }
 
 /**
@@ -92,14 +106,31 @@ export async function executeBufferRefresh(options: BufferRefreshOptions): Promi
 /**
  * The refresh sequence itself. Caller must hold the action lock.
  *
+ * APEX asks the server for a base's workforce and production only the first
+ * time its buffer is opened after a page load. Once both have arrived there is
+ * nothing more to fetch, so a repeat refresh succeeds without touching APEX.
+ *
  * Returns true on success, false on failure. Always restores container
  * styles in the finally block — no visual leak on error.
  */
 export async function runBufferRefresh(options: BufferRefreshOptions): Promise<boolean> {
-  const { siteId, command, stepTimeoutMs = 1500 } = options;
+  const {
+    siteId,
+    command,
+    stepTimeoutMs = 1500,
+    apexLoadTimeoutMs = 10000,
+    dataTimeoutMs = 10000,
+  } = options;
   const store = useRefreshState.getState();
 
-  const container = getContainer();
+  if (isBurnDataLive(siteId)) {
+    store.updateSiteStatus(siteId, 'success');
+    return true;
+  }
+
+  store.updateSiteStatus(siteId, 'loading');
+
+  const container = await waitForElement(getContainer, apexLoadTimeoutMs);
   if (!container) {
     console.error('[APXM BufferRefresh] #container not found');
     store.updateSiteStatus(siteId, 'error');
@@ -119,14 +150,14 @@ export async function runBufferRefresh(options: BufferRefreshOptions): Promise<b
     if (!isAtStacksTopLevel()) {
       const header = await waitForElement(findBufferStackHeader, stepTimeoutMs);
       if (!header) {
+        // Neither the header nor a way back means APEX is still loading.
+        await waitForElement(() => findBufferStackHeader() ?? findBackNav(), apexLoadTimeoutMs);
         const reached = await navigateToStacksTopLevel(stepTimeoutMs);
         if (!reached) {
           throw new BufferRefreshError('precondition', 'Could not navigate back to stacks top level');
         }
       }
     }
-
-    store.updateSiteStatus(siteId, 'loading');
 
     // Step 2-3: Hide container off-screen
     applyRefreshHide(container);
@@ -179,8 +210,10 @@ export async function runBufferRefresh(options: BufferRefreshOptions): Promise<b
     // Step 11: Click the card to trigger the server data request
     card.click();
 
-    // Step 12: Wait for server response to propagate through WebSocket pipeline
-    await delay(stepTimeoutMs);
+    // Step 12: Done when the data itself has arrived, not after a fixed time
+    if (!(await waitForBurnData(siteId, dataTimeoutMs))) {
+      throw new BufferRefreshError('wait-data', `No complete burn data arrived for "${command}"`);
+    }
 
     store.updateSiteStatus(siteId, 'success');
     return true;

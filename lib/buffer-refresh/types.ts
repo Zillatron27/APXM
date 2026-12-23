@@ -17,7 +17,7 @@ export type BufferRefreshStep =
   | 'click-create'
   | 'wait-card'
   | 'click-card'
-  | 'wait-server';
+  | 'wait-data';
 
 export interface BufferRefreshOptions {
   /** Internal site ID (UUID) — used for store tracking and progress */
@@ -26,6 +26,10 @@ export interface BufferRefreshOptions {
   command: string;
   /** Timeout per DOM wait step in ms (default 800) */
   stepTimeoutMs?: number;
+  /** How long to wait for APEX itself to finish loading, in ms (default 10000) */
+  apexLoadTimeoutMs?: number;
+  /** How long to wait for the base's data after opening the buffer, in ms (default 10000) */
+  dataTimeoutMs?: number;
 }
 
 export interface BatchRefreshOptions {
