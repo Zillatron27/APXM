@@ -14,6 +14,10 @@
 - Stock figures truncate rather than round, so they never show more than you hold
 - Readability pass across all five themes (#27): dim labels, muted text, status colours, red badges and panel codes now meet 4.5:1 contrast. Panel codes (`BS`, `FLT`, `CONT` …) are grey, as in APEX
 
+### Fixed
+
+- **Phantom shortage on balanced materials** — a base making exactly as much of a material as it uses could show a red rate, a need of +1 and count as GREEN; it now shows no need and counts as INF
+
 ## 1.3.1 (2026-10-25)
 
 ### Added

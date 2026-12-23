@@ -1002,9 +1002,10 @@ describe('burn.ts', () => {
 
       const ratBurn = result.burns.find((b) => b.materialTicker === 'RAT');
       // Without the epsilon this would read 50 / 0.0005 = 100,000 days — a
-      // nonsense countdown. Balanced must classify as Infinity / ok.
+      // nonsense countdown. Balanced reads the same as an exact zero.
       expect(ratBurn?.daysRemaining).toBe(Infinity);
-      expect(ratBurn?.urgency).toBe('ok');
+      expect(ratBurn?.urgency).toBe('surplus');
+      expect(ratBurn?.dailyAmount).toBe(0);
     });
 
     it('handles empty production queue (no contribution)', () => {
@@ -1592,9 +1593,9 @@ describe('burn.ts', () => {
       expect(rows[0].urgency).toBe('surplus');
     });
 
-    it('treats near-zero net rates as floating-point noise, not consumption or surplus', () => {
-      // Imbalance below NET_RATE_EPSILON: no runout, but net is still
-      // negative so it must not read as surplus either.
+    it('treats near-zero net rates as floating-point noise, the same as an exact zero', () => {
+      // Imbalance below NET_RATE_EPSILON is not consumption: no runout, no
+      // need, and INF (surplus) rather than GREEN in the BURN filter.
       const rows = aggregateEmpireBurn(
         [
           makeSummary('producer', [
@@ -1608,7 +1609,23 @@ describe('burn.ts', () => {
       );
 
       expect(rows[0].daysRemaining).toBe(Infinity);
-      expect(rows[0].urgency).toBe('ok');
+      expect(rows[0].urgency).toBe('surplus');
+    });
+
+    it('shows no need for a balanced material with no stock', () => {
+      // 1.1 * 3 is 3.3000000000000003, so net is -4.4e-16. With no stock to
+      // absorb it, that used to round up to a need of 1.
+      const rows = aggregateEmpireBurn(
+        [
+          makeSummary('a', [
+            makeRate({ materialTicker: 'AL', productionInput: 1.1 * 3, productionOutput: 3.3 }),
+          ]),
+        ],
+        thresholds
+      );
+
+      expect(rows[0].dailyAmount).toBe(0);
+      expect(rows[0].need).toBe(0);
     });
 
     it('recomputes need at empire level: a producing site offsets consumers', () => {
