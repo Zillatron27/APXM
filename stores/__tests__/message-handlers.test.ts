@@ -26,7 +26,7 @@ import {
   createProductionOrder,
   createPlatform,
 } from '../../__tests__/fixtures/factories';
-import { useSiteSourceStore } from '../site-data-sources';
+import { deriveBurnEntry, markBurnPart, useSiteSourceStore } from '../site-data-sources';
 import { useCompanyStore } from '../company';
 import { useUserStore } from '../user';
 import { useWarehouseStore } from '../warehouses';
@@ -64,7 +64,6 @@ function dispatchFlatMessage(messageType: string, payload: unknown): void {
 describe('message-handlers', () => {
   beforeEach(() => {
     clearAllEntityStores();
-    useSiteSourceStore.getState().clear();
     useCompanyStore.getState().clear();
     useUserStore.getState().clear();
     useProductionLoadedStore.getState().clear();
@@ -185,13 +184,13 @@ describe('message-handlers', () => {
       dispatchMessage('CLIENT_CONNECTION_OPENED', {});
 
       // Populate per-site sources
-      useSiteSourceStore.getState().markAllSites(['site-1', 'site-2'], 'websocket');
-      expect(useSiteSourceStore.getState().entries.size).toBe(2);
+      markBurnPart('workforce', ['site-1', 'site-2'], 'websocket');
+      expect(useSiteSourceStore.getState().entities.size).toBe(2);
 
       // Reconnection — should clear per-site sources
       dispatchMessage('CLIENT_CONNECTION_OPENED', {});
 
-      expect(useSiteSourceStore.getState().entries.size).toBe(0);
+      expect(useSiteSourceStore.getState().entities.size).toBe(0);
     });
 
     it('clears company identity on reconnection', () => {
@@ -296,17 +295,39 @@ describe('message-handlers', () => {
       expect(useSitesStore.getState().dataSource).toBe('websocket');
     });
 
-    it('marks per-site sources as websocket', () => {
-      const sites = [
-        createTestSite({ siteId: 'site-1' }),
-        createTestSite({ siteId: 'site-2' }),
-      ];
-      dispatchMessage('SITE_SITES', { sites });
+    it('leaves the age of cached burn data alone', () => {
+      // The site list carries no workforce or production, so its arrival must
+      // not make 20-hour-old burn data read as just updated.
+      const cachedAt = Date.now() - 20 * 60 * 60 * 1000;
+      markBurnPart('workforce', ['site-1'], 'cache', cachedAt);
+      markBurnPart('production', ['site-1'], 'cache', cachedAt);
 
-      const entries = useSiteSourceStore.getState().entries;
-      expect(entries.size).toBe(2);
-      expect(entries.get('site-1')?.source).toBe('websocket');
-      expect(entries.get('site-2')?.source).toBe('websocket');
+      dispatchMessage('SITE_SITES', { sites: [createTestSite({ siteId: 'site-1' })] });
+
+      expect(deriveBurnEntry(useSiteSourceStore.getState().getById('site-1'))).toEqual({
+        source: 'cache',
+        updatedAt: cachedAt,
+      });
+    });
+
+    it('drops the burn data age of a base no longer in the site list', () => {
+      markBurnPart('workforce', ['site-1', 'gone-site'], 'websocket');
+
+      dispatchMessage('SITE_SITES', { sites: [createTestSite({ siteId: 'site-1' })] });
+
+      expect([...useSiteSourceStore.getState().entities.keys()]).toEqual(['site-1']);
+    });
+
+    it('counts a base as live once its workforce and production both arrive', () => {
+      const live = () =>
+        deriveBurnEntry(useSiteSourceStore.getState().getById('site-1'))?.source;
+
+      dispatchMessage('WORKFORCE_WORKFORCES', createTestWorkforce({ siteId: 'site-1' }));
+      expect(live()).toBeUndefined();
+
+      // A base with no production lines is answered with an empty list.
+      dispatchMessage('PRODUCTION_SITE_PRODUCTION_LINES', { siteId: 'site-1', productionLines: [] });
+      expect(live()).toBe('websocket');
     });
 
     it('prunes workforce entries for sites no longer in the site list', () => {

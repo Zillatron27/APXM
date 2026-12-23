@@ -13,7 +13,6 @@ import { isDebugEnabled, createOverlay, markStep, markFailed, pollForAttribute, 
 import { initRefreshMode, isAutoRefreshEnabled } from '../lib/buffer-refresh';
 import { startAutoRefresh } from '../lib/buffer-refresh';
 import { useSitesStore } from '../stores/entities';
-import { useSiteSourceStore } from '../stores/site-data-sources';
 import { applyTheme } from '../lib/theme';
 import { startSessionStalenessMonitor } from '../lib/session-staleness';
 import '../assets/fonts.css';
@@ -180,23 +179,6 @@ export default defineContentScript({
     useSettingsStore.subscribe((s) => applyTheme(s.uiTheme));
 
     await rehydrateAllStores();
-
-    // Mark rehydrated sites as cache-sourced for per-site staleness indicators.
-    // Gated on the sites store's OWN dataSource, not just "did we get any
-    // sites back" — a login-burst websocket batch can land during the awaits
-    // above and flip it to 'websocket' before we get here (create-entity-
-    // store's rehydrate() already refuses to clobber that live data, but
-    // this per-site marker is a separate store and needs its own guard so it
-    // doesn't relabel live sites as stale).
-    if (useSitesStore.getState().dataSource === 'cache') {
-      const rehydratedSites = useSitesStore.getState().getAll();
-      if (rehydratedSites.length > 0) {
-        const ts = useSitesStore.getState().lastUpdated ?? Date.now();
-        useSiteSourceStore.getState().markAllSites(
-          rehydratedSites.map((s) => s.siteId), 'cache', ts
-        );
-      }
-    }
 
     // 6b. Public reference data — material names, CX prices. No credentials
     // involved, so this runs regardless of the FIO account config below.

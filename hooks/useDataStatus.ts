@@ -2,6 +2,7 @@ import { useConnectionStore } from '../stores/connection';
 import { useSettingsStore } from '../stores/settings';
 import {
   useSiteSourceStore,
+  deriveBurnEntries,
   deriveWeakestSource,
   deriveOldestUpdate,
 } from '../stores/site-data-sources';
@@ -31,8 +32,9 @@ export function useDataStatus(): DataStatus {
   const lastMessageTimestamp = useConnectionStore((s) => s.lastMessageTimestamp);
   const sessionStale = useConnectionStore((s) => s.sessionStale);
   const fioLastFetch = useSettingsStore((s) => s.fio.lastFetch);
-  const siteEntries = useSiteSourceStore((s) => s.entries);
+  const siteSources = useSiteSourceStore((s) => s.entities);
 
+  const siteEntries = deriveBurnEntries(siteSources);
   const oldestUpdate = deriveOldestUpdate(siteEntries);
   const weakestSource = deriveWeakestSource(siteEntries);
 
