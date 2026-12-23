@@ -7,9 +7,17 @@ import { useMaterialsStore } from '../../stores/reference';
 import { getMaterialCategory } from '../../lib/material-lookup';
 import type { LoadableMaterial, LoadPick } from '../../core/load-cargo';
 
-type CategoryFilter = 'all' | 'consumables' | 'other';
+type CargoFilter = 'all' | 'inv' | 'war' | 'consumables' | 'other';
 
 const isConsumable = (ticker: string) => getMaterialCategory(ticker).startsWith('consumable');
+
+const FILTER_MATCHES: Record<CargoFilter, (row: LoadableMaterial) => boolean> = {
+  all: () => true,
+  inv: (row) => row.source === 'INV',
+  war: (row) => row.source === 'WAR',
+  consumables: (row) => isConsumable(row.ticker),
+  other: (row) => !isConsumable(row.ticker),
+};
 
 /** Quick-add denominations, scaled to the row's cap like the desktop drop
  *  dialog: the two largest powers of ten that fit, e.g. cap 5110 → +100/+1000,
@@ -31,15 +39,15 @@ interface LoadCargoPickerProps {
 
 /**
  * Load-cargo picker: every material available at the ship's location, one row
- * per store holding it, with an amount input + MAX per row, a live capacity footer, and one LOAD tap that
- * commits the whole batch (drives one transfer wizard per material, grouped
+ * per store holding it, with an amount input + MAX per row, a live capacity
+ * header, and one LOAD tap that commits the whole batch (drives one transfer wizard per material, grouped
  * by source buffer). Amount rules mirror the engine: per-row cap is the
  * material's own fit; the combined batch must also fit — the footer shows the
  * remaining hold space as amounts change and LOAD gates on it.
  */
 export function LoadCargoPicker({ shipId, onClose }: LoadCargoPickerProps) {
   const list = useLoadableMaterials(shipId);
-  const [filter, setFilter] = useState<CategoryFilter>('all');
+  const [filter, setFilter] = useState<CargoFilter>('all');
   const [picks, setPicks] = useState<Record<string, LoadPick>>({});
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -128,12 +136,12 @@ export function LoadCargoPicker({ shipId, onClose }: LoadCargoPickerProps) {
     return Math.max(0, Math.min(row.maxUnits, fits));
   };
 
-  const consumableCount = list.materials.filter((m) => isConsumable(m.ticker)).length;
-  const visible = list.materials.filter(
-    (m) =>
-      filter === 'all' ||
-      (filter === 'consumables' ? isConsumable(m.ticker) : !isConsumable(m.ticker))
-  );
+  const countOf = (id: CargoFilter) => list.materials.filter(FILTER_MATCHES[id]).length;
+  const visible = list.materials.filter(FILTER_MATCHES[filter]);
+  // Rows for one material look the same, so say where each is from. Another
+  // ship's stock has no filter of its own, so it always says so.
+  const needsSourceTag = (row: LoadableMaterial) =>
+    row.source === 'SHIP' || visible.filter((m) => m.ticker === row.ticker).length > 1;
 
   return (
     <div className="space-y-3">
@@ -144,11 +152,14 @@ export function LoadCargoPicker({ shipId, onClose }: LoadCargoPickerProps) {
         <ProgressBar label="Weight" current={totals.weight} max={list.freeWeight} color="cargo" unit="t" />
         <ProgressBar label="Vol" current={totals.volume} max={list.freeVolume} color="cargo" unit="m³" />
       </div>
-      <FilterBar<CategoryFilter>
+      <FilterBar<CargoFilter>
         options={[
-          { id: 'all', label: 'ALL', count: list.materials.length },
-          { id: 'consumables', label: 'CONS', count: consumableCount },
-          { id: 'other', label: 'OTHER', count: list.materials.length - consumableCount },
+          { id: 'all', label: 'ALL', count: countOf('all') },
+          { id: 'inv', label: 'INV', count: countOf('inv') },
+          { id: 'war', label: 'WAR', count: countOf('war') },
+          // No counts: five would not fit across a narrow phone.
+          { id: 'consumables', label: 'CONS' },
+          { id: 'other', label: 'OTHER' },
         ]}
         activeFilters={new Set([filter])}
         onChange={setFilter}
@@ -167,7 +178,9 @@ export function LoadCargoPicker({ shipId, onClose }: LoadCargoPickerProps) {
                   {m.stock.toLocaleString()}
                 </span>
               </div>
-              <p className="min-w-0 flex-1 truncate text-xs text-apxm-text/70">{m.sourceLabel}</p>
+              <span className="flex-1 text-center font-mono text-xs text-apxm-text/70">
+                {needsSourceTag(m) && m.source}
+              </span>
               {/* Fixed 4-column control grid so every row's buttons align;
                   rows with fewer chips leave leading cells empty. */}
               <div className="grid w-52 shrink-0 grid-cols-4 gap-1">
@@ -202,7 +215,7 @@ export function LoadCargoPicker({ shipId, onClose }: LoadCargoPickerProps) {
                   placeholder="0"
                   onChange={(e) => setAmount(m, e.target.value, cap)}
                   className="min-h-touch w-full bg-transparent border border-apxm-accent px-1 font-mono tabular-nums text-right text-apxm-text"
-                  aria-label={`${m.ticker} amount from ${m.sourceLabel}`}
+                  aria-label={`${m.ticker} amount from ${m.source}`}
                 />
               </div>
             </div>

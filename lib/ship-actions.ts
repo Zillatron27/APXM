@@ -187,7 +187,7 @@ export async function runShipLoadCargo(
 
     const describePick = (pick: ValidatedPick) =>
       validated.picks.filter((p) => p.ticker === pick.ticker).length > 1
-        ? `${pick.ticker} (${pick.sourceLabel})`
+        ? `${pick.ticker} (${pick.source})`
         : pick.ticker;
 
     const bySource = new Map<string, ValidatedPick[]>();

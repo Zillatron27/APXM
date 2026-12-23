@@ -25,6 +25,7 @@ import { useSettingsStore } from '../../stores/settings';
 import { useGameState } from '../../stores/gameState';
 import { useShipsStore, useSitesStore, useStorageStore } from '../../stores/entities';
 import { useMaterialsStore } from '../../stores/reference';
+import { useWarehouseStore } from '../../stores/warehouses';
 import {
   createTestShip,
   createTestSite,
@@ -639,9 +640,10 @@ describe('runShipLoadCargo', () => {
   it('loads one material from two stores and names each source in the report', async () => {
     const { ship } = seedLoadWorld();
     const second = useStorageStore.getState().getById('store-b')!;
-    useStorageStore.getState().setOne({ ...second, name: 'Second', items: [fuelItem('RAT', 800)] });
-    const first = useStorageStore.getState().getById('store-a')!;
-    useStorageStore.getState().setOne({ ...first, name: 'First' });
+    useWarehouseStore.getState().setWarehouses([
+      { warehouseId: 'wh-1', storeId: 'store-b', systemNaturalId: 'MORIA', stationNaturalId: null, planetNaturalId: 'MONTEM' },
+    ]);
+    useStorageStore.getState().setOne({ ...second, type: 'WAREHOUSE_STORE', addressableId: 'wh-1', items: [fuelItem('RAT', 800)] });
     const records: TransferRecord[] = [];
     installLoadFixture({ holdId: ship.idShipStore, records });
 
@@ -650,7 +652,7 @@ describe('runShipLoadCargo', () => {
       { ticker: 'RAT', sourceStoreId: 'store-b', amount: 200 },
     ]);
 
-    expect(result).toEqual({ ok: true, loaded: ['RAT (First)', 'RAT (Second)'] });
+    expect(result).toEqual({ ok: true, loaded: ['RAT (INV)', 'RAT (WAR)'] });
     expect(records).toEqual([
       { source: 'store-a', material: 'Basic Rations', amount: '100' },
       { source: 'store-b', material: 'Basic Rations', amount: '200' },

@@ -12,12 +12,18 @@ import { atSameLocation } from '../lib/act/actions/utils';
 import type { MaterialInfo } from '../stores/reference';
 import { stockOf } from './refuel';
 
+/**
+ * Where stock sits, in the game's own terms: base inventory or warehouse.
+ * SHIP is the hold or tank of another of your ships at the same place.
+ */
+export type CargoSource = 'INV' | 'WAR' | 'SHIP';
+
 export interface LoadableMaterial {
   ticker: string;
   /** FIO camelCase name — display via toDisplayName / material lookup. */
   name: string;
   sourceStoreId: string;
-  sourceLabel: string;
+  source: CargoSource;
   stock: number;
   /** Units that fit the hold ALONE (per-row cap; the combined fit across a
    *  multi-material pick is validated separately). */
@@ -30,7 +36,7 @@ export interface LoadPick {
   amount: number;
 }
 
-export type ValidatedPick = LoadPick & { name: string; sourceLabel: string };
+export type ValidatedPick = LoadPick & { name: string; source: CargoSource };
 
 export type ValidatedLoad =
   | { ok: true; picks: ValidatedPick[] }
@@ -40,9 +46,9 @@ export type LoadableList =
   | { available: true; materials: LoadableMaterial[]; freeWeight: number; freeVolume: number }
   | { available: false; reason: 'no-hold' | 'hold-full' | 'nothing-loadable' | 'no-reference-data' };
 
-function storeLabel(store: PrunApi.Store): string {
-  if (store.name) return store.name;
-  return store.type === 'WAREHOUSE_STORE' ? 'warehouse' : 'base storage';
+function cargoSource(store: PrunApi.Store): CargoSource {
+  if (store.type === 'STORE') return 'INV';
+  return store.type === 'WAREHOUSE_STORE' ? 'WAR' : 'SHIP';
 }
 
 function localSourceStores(ship: PrunApi.Ship, allStores: PrunApi.Store[]): PrunApi.Store[] {
@@ -97,7 +103,7 @@ export function listLoadableMaterials(
       ticker,
       name: mat.name,
       sourceStoreId: store.id,
-      sourceLabel: storeLabel(store),
+      source: cargoSource(store),
       stock,
       maxUnits,
     });
@@ -108,7 +114,7 @@ export function listLoadableMaterials(
     return { available: false, reason: sawUnknownMaterial ? 'no-reference-data' : 'hold-full' };
   }
   materials.sort(
-    (a, b) => a.ticker.localeCompare(b.ticker) || a.sourceLabel.localeCompare(b.sourceLabel)
+    (a, b) => a.ticker.localeCompare(b.ticker) || a.source.localeCompare(b.source)
   );
   return { available: true, materials, freeWeight, freeVolume };
 }
@@ -148,7 +154,7 @@ export function validateLoadPicks(
       name: row.name,
       amount,
       sourceStoreId: row.sourceStoreId,
-      sourceLabel: row.sourceLabel,
+      source: row.source,
     });
   }
   if (weight > list.freeWeight || volume > list.freeVolume) {

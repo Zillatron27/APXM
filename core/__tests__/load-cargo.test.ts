@@ -111,7 +111,7 @@ describe('listLoadableMaterials', () => {
     }
     expect(list).toMatchObject({
       available: true,
-      materials: [{ ticker: 'RAT', sourceStoreId: 'ws-1', sourceLabel: 'warehouse', stock: 50 }],
+      materials: [{ ticker: 'RAT', sourceStoreId: 'ws-1', source: 'WAR', stock: 50 }],
     });
   });
 
@@ -152,9 +152,25 @@ describe('listLoadableMaterials', () => {
     expect(list).toMatchObject({
       available: true,
       materials: [
-        { ticker: 'RAT', sourceStoreId: 'store-base', sourceLabel: 'base storage', stock: 50, maxUnits: 50 },
-        { ticker: 'RAT', sourceStoreId: 'ws-1', sourceLabel: 'warehouse', stock: 500, maxUnits: 100 },
+        { ticker: 'RAT', sourceStoreId: 'store-base', source: 'INV', stock: 50, maxUnits: 50 },
+        { ticker: 'RAT', sourceStoreId: 'ws-1', source: 'WAR', stock: 500, maxUnits: 100 },
       ],
+    });
+  });
+
+  it("does not pass another docked ship's stock off as base inventory", () => {
+    const { ship, hold } = seed();
+    const other = createTestShip({ id: 'ship-2', address: ship.address });
+    useShipsStore.getState().setAll([ship, other]);
+    const otherHold = createTestStorage({
+      id: 'other-hold',
+      addressableId: other.id,
+      type: 'SHIP_STORE',
+      items: [item('RAT', 20)],
+    });
+    expect(listLoadableMaterials(ship, [hold, otherHold], getMaterial)).toMatchObject({
+      available: true,
+      materials: [{ ticker: 'RAT', source: 'SHIP' }],
     });
   });
 
