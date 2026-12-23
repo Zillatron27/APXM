@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { formatBurnDays } from '../../lib/format-time';
 import type { SiteBurnSummary } from '../../core/burn';
+import type { InventoryType } from '../../core/inventories';
 import { classifyRepairUrgency } from '../../core/repair';
 import { classifyProdUrgency, prodStatusLabel } from '../../core/prod';
 import { useRefreshState } from '../../stores/refreshState';
@@ -12,6 +13,8 @@ import { CapacityBar } from '../shared';
 import { BaseStatusTile, type TileTone } from './BaseStatusTile';
 import { useBaseStorageFill } from './useBaseStorageFill';
 import type { ProdStatus } from './useProdStatus';
+
+const barButton = 'min-h-touch min-w-0 text-left hover:brightness-125 active:brightness-125';
 
 interface SiteBurnCardProps {
   summary: SiteBurnSummary;
@@ -56,8 +59,9 @@ function DrillTile({
 
 /**
  * Card for a single site: name, staleness, refresh, and the BURN / REPAIR /
- * PROD status tiles, over a line of storage and warehouse fill. Each tile is a keycap that drills into its detail sheet
- * (the burn breakdown that used to expand inline now lives in the burn sheet).
+ * PROD status tiles, over a line of storage and warehouse fill. Each tile is
+ * a keycap that drills into its detail sheet (the burn breakdown that used to
+ * expand inline now lives in the burn sheet); each bar opens its contents.
  */
 export function SiteBurnCard({ summary, repairAgeDays, prodStatus }: SiteBurnCardProps) {
   const { siteId, siteName, burns, mostUrgent } = summary;
@@ -92,6 +96,10 @@ export function SiteBurnCard({ summary, repairAgeDays, prodStatus }: SiteBurnCar
   function handleRefresh(): void {
     if (refreshDisabled) return;
     executeBufferRefresh({ siteId, command: buildBufferCommand(siteId) });
+  }
+
+  function openStore(storeId: string, storeType: InventoryType): void {
+    setDetailView({ type: 'inventory', storeId, storeName: siteName, storeType });
   }
 
   return (
@@ -168,10 +176,29 @@ export function SiteBurnCard({ summary, repairAgeDays, prodStatus }: SiteBurnCar
 
       {(inventory || warehouse) && (
         // Fixed halves, so INV bars line up and compare across cards even
-        // where a base has no warehouse.
-        <div className="grid grid-cols-2 gap-4 px-3 pb-2">
-          {inventory ? <CapacityBar label="INV" fill={inventory} /> : <span />}
-          {warehouse && <CapacityBar label="WAR" fill={warehouse} />}
+        // where a base has no warehouse. The negative margin lets the tap
+        // areas use the padding above instead of making the card taller.
+        <div className="-mt-3 grid grid-cols-2 gap-4 px-3">
+          {inventory ? (
+            <button
+              type="button"
+              className={barButton}
+              onClick={() => openStore(inventory.storeId, 'BS')}
+            >
+              <CapacityBar label="INV" fill={inventory} />
+            </button>
+          ) : (
+            <span />
+          )}
+          {warehouse && (
+            <button
+              type="button"
+              className={barButton}
+              onClick={() => openStore(warehouse.storeId, 'WAR')}
+            >
+              <CapacityBar label="WAR" fill={warehouse} />
+            </button>
+          )}
         </div>
       )}
     </div>

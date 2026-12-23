@@ -34,6 +34,7 @@ export type SiteDetailType = 'production' | 'burn' | 'repair';
 export type DetailView =
   | { type: SiteDetailType; siteId: string; siteName: string }
   | { type: 'ship'; shipId: string; shipName: string }
+  | { type: 'inventory'; storeId: string; storeName: string; storeType: InventoryType }
   | { type: 'contract'; contractId: string; contractName: string };
 
 // Non-ALL filter values per view, used by the toggle collapse/revert rules

@@ -8,28 +8,27 @@ interface InventoryRowItemProps {
   boxed?: boolean;
 }
 
-/** One inventory: name, then its type and fill. Ship rows open the ship sheet. */
+/** One inventory: name, then its type and fill. Opens its contents, or the ship sheet for a ship. */
 export function InventoryRowItem({ row, boxed = false }: InventoryRowItemProps) {
   const setDetailView = useGameState((s) => s.setDetailView);
-  const { shipId, name, type, fill } = row;
-  const layout = `grid w-full min-h-touch grid-cols-2 items-center gap-4 text-left ${
-    boxed ? 'px-3 bg-apxm-surface border border-apxm-accent' : ''
-  }`;
-  const content = (
-    <>
-      <span className="truncate text-sm text-apxm-text">{name}</span>
-      <CapacityBar label={type} fill={fill} />
-    </>
-  );
+  const { storeId, shipId, name, type, fill } = row;
 
-  if (!shipId) return <div className={layout}>{content}</div>;
   return (
     <button
       type="button"
-      className={`${layout} hover:bg-apxm-accent/30 active:bg-apxm-accent/50`}
-      onClick={() => setDetailView({ type: 'ship', shipId, shipName: name })}
+      className={`grid w-full min-h-touch grid-cols-2 items-center gap-4 text-left hover:bg-apxm-accent/30 active:bg-apxm-accent/50 ${
+        boxed ? 'px-3 bg-apxm-surface border border-apxm-accent' : ''
+      }`}
+      onClick={() =>
+        setDetailView(
+          shipId
+            ? { type: 'ship', shipId, shipName: name }
+            : { type: 'inventory', storeId, storeName: name, storeType: type }
+        )
+      }
     >
-      {content}
+      <span className="truncate text-sm text-apxm-text">{name}</span>
+      <CapacityBar label={type} fill={fill} />
     </button>
   );
 }

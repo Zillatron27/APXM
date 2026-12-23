@@ -3,15 +3,23 @@ import { useGameState, type DetailView } from '../../stores/gameState';
 import { ProductionView } from '../production';
 import { BurnDetailView, RepairDetailView } from '../burn';
 import { ShipDetailView } from '../fleet';
+import { InventoryDetailView } from '../inventories';
 import { ContractDetailView, ContractTerminateButton } from '../contracts';
 
-const detailLabels: Record<DetailView['type'], string> = {
+const detailLabels: Record<Exclude<DetailView['type'], 'inventory'>, string> = {
   production: 'Production',
   burn: 'Burn',
   repair: 'Repair',
   ship: 'Ship',
   contract: 'Contract',
 };
+
+/** What the sheet shows, above its title. A base and its warehouse share a name. */
+function detailLabel(detailView: DetailView): string {
+  return detailView.type === 'inventory'
+    ? `${detailView.storeType} inventory`
+    : detailLabels[detailView.type];
+}
 
 /** Sheet title: the entity name carried in the detail payload. */
 function detailTitle(detailView: DetailView): string {
@@ -20,6 +28,8 @@ function detailTitle(detailView: DetailView): string {
       return detailView.shipName;
     case 'contract':
       return detailView.contractName;
+    case 'inventory':
+      return detailView.storeName;
     default:
       return detailView.siteName;
   }
@@ -91,7 +101,7 @@ export function DetailSheet() {
         <div className="flex items-center justify-between gap-2 px-4 h-12 border-b border-apxm-surface shrink-0">
           <div className="min-w-0">
             <p className="text-[10px] uppercase tracking-wide text-apxm-text/55">
-              {detailLabels[detailView.type]}
+              {detailLabel(detailView)}
             </p>
             <h2 className="font-semibold text-apxm-text truncate">{detailTitle(detailView)}</h2>
           </div>
@@ -100,7 +110,7 @@ export function DetailSheet() {
           )}
           <button
             onClick={close}
-            aria-label={`Close ${detailLabels[detailView.type].toLowerCase()} view`}
+            aria-label={`Close ${detailLabel(detailView).toLowerCase()} view`}
             className="min-h-touch px-3 flex items-center text-apxm-text/60 hover:text-prun-yellow text-lg"
           >
             ✕
@@ -115,6 +125,7 @@ export function DetailSheet() {
           {detailView.type === 'burn' && <BurnDetailView siteId={detailView.siteId} />}
           {detailView.type === 'repair' && <RepairDetailView siteId={detailView.siteId} />}
           {detailView.type === 'ship' && <ShipDetailView shipId={detailView.shipId} />}
+          {detailView.type === 'inventory' && <InventoryDetailView storeId={detailView.storeId} />}
           {detailView.type === 'contract' && <ContractDetailView contractId={detailView.contractId} />}
         </div>
       </div>

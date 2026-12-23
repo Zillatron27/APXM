@@ -33,6 +33,7 @@ const DETAIL_NOUN: Partial<Record<DetailView['type'], string>> = {
 // reads BURN (the same way a ship alert reads SHIP).
 const TARGET_CODE: Record<DetailView['type'], string> = {
   ship: 'SHIP',
+  inventory: 'INV',
   contract: 'CONT',
   burn: 'BURN',
   production: 'PROD',

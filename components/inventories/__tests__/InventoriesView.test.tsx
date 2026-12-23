@@ -90,6 +90,17 @@ describe('InventoriesView', () => {
     });
   });
 
+  it('opens the contents of any other row', () => {
+    render(<InventoriesView />);
+    act(() => [...host.querySelectorAll('button')].find((b) => b.textContent!.includes('Katoa'))!.click());
+    expect(useGameState.getState().detailView).toEqual({
+      type: 'inventory',
+      storeId: 'BS-Katoa',
+      storeName: 'Katoa',
+      storeType: 'BS',
+    });
+  });
+
   it('shows where stock came from only when it is not live', () => {
     render(<InventoriesView />);
     expect(host.textContent).not.toMatch(/cached|FIO/);
