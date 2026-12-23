@@ -148,13 +148,19 @@ export function netAgainstCxWarehouse(
   return buy;
 }
 
-/** Total weight and volume of a bill. Tickers with no reference data count as zero. */
-export function billTotals(bill: MaterialBill, lookup: MaterialDimensionsLookup): BillTotals {
+/**
+ * Total weight and volume of a bill; null when any ticker has no reference
+ * data. Counting it as zero would report a bill of unknown size as fitting.
+ */
+export function billTotals(
+  bill: MaterialBill,
+  lookup: MaterialDimensionsLookup
+): BillTotals | null {
   let weight = 0;
   let volume = 0;
   for (const [ticker, { quantity }] of Object.entries(bill)) {
     const dimensions = lookup(ticker);
-    if (!dimensions) continue;
+    if (!dimensions) return null;
     weight += dimensions.weight * quantity;
     volume += dimensions.volume * quantity;
   }
@@ -166,16 +172,26 @@ export function billTotals(bill: MaterialBill, lookup: MaterialDimensionsLookup)
  * the cargo capacity, weight and volume checked independently. 0 means even
  * one day does not fit. Binary search is valid because the bill only grows
  * with days. Ported from rPrun resupply/fit-days.ts, in whole days.
+ *
+ * null when any consumed ticker has no reference data, so its size is unknown.
  */
 export function maxFittingDays(
   burns: BurnRate[],
   warehouse: ReadonlyMap<string, number>,
   capacity: { weight: number; volume: number },
   lookup: MaterialDimensionsLookup
-): number {
+): number | null {
+  const totalsFor = (days: number) =>
+    billTotals(calculateResupplyBill(burns, days, warehouse), lookup);
+  // The longest bill holds every ticker a shorter one can, so if its size is
+  // known, every size the search asks for is too.
+  if (totalsFor(FIT_DAYS_MAX) === null) return null;
+
   const fits = (days: number) => {
-    const totals = billTotals(calculateResupplyBill(burns, days, warehouse), lookup);
-    return totals.weight <= capacity.weight && totals.volume <= capacity.volume;
+    const totals = totalsFor(days);
+    return (
+      totals !== null && totals.weight <= capacity.weight && totals.volume <= capacity.volume
+    );
   };
   let lo = 0;
   let hi = FIT_DAYS_MAX;
@@ -270,8 +286,12 @@ export function getSiteRepairBill(siteId: string, horizon: RepairHorizon): Mater
   );
 }
 
-/** Whether `bill` fits the site's base STORE; null when the store is not loaded. */
+/**
+ * Whether `bill` fits the site's base STORE; null when that cannot be known:
+ * the store is not loaded, or a billed ticker has no reference data.
+ */
 export function getSiteStorageFit(siteId: string, bill: MaterialBill): StorageFit | null {
   const store = getStorageByAddressableId(siteId).find((s) => s.type === 'STORE');
-  return store ? calculateStorageFit(store, billTotals(bill, materialDimensionsLookup())) : null;
+  const totals = billTotals(bill, materialDimensionsLookup());
+  return store && totals ? calculateStorageFit(store, totals) : null;
 }
