@@ -78,15 +78,14 @@ export function classifyProdUrgency(tier: ProdTier): ProdUrgency {
 
 /**
  * Display label shared by the PROD badge and base-card tile so the two
- * surfaces cannot drift: ✓ full / "21/24" partial / ∅ stopped / ? unknown.
- * Distinct glyph shapes keep the states legible under CVD — colour is
+ * surfaces cannot drift: "24/24" full / "21/24" partial / ∅ stopped / ?
+ * unknown. The counts themselves tell full from partial, so colour is
  * reinforcement, not the only signal.
  */
 export function prodStatusLabel(status: ProdStatus): string {
   if (status === null) return '?';
   switch (status.tier) {
     case 'full':
-      return '✓';
     case 'partial':
       return `${status.active}/${status.capacity}`;
     case 'stopped':

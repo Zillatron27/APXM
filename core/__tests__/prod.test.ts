@@ -109,9 +109,9 @@ describe('classifyProdUrgency', () => {
 });
 
 describe('prodStatusLabel', () => {
-  it('uses a distinct glyph per state so colour is never the only signal', () => {
+  it('reads differently per state so colour is never the only signal', () => {
     expect(prodStatusLabel(null)).toBe('?');
-    expect(prodStatusLabel({ tier: 'full', active: 24, capacity: 24 })).toBe('✓');
+    expect(prodStatusLabel({ tier: 'full', active: 24, capacity: 24 })).toBe('24/24');
     expect(prodStatusLabel({ tier: 'partial', active: 21, capacity: 24 })).toBe('21/24');
     expect(prodStatusLabel({ tier: 'stopped', active: 0, capacity: 24 })).toBe('∅');
   });
