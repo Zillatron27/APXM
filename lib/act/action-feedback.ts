@@ -13,6 +13,7 @@ import type { PrunTile } from './runtime-types';
 const PROGRESS_TIMEOUT_MS = 60_000;
 const FEEDBACK_LOST = 'Action feedback lost — check APEX';
 const CONFIRM_ABANDONED = 'Stopped waiting for APEX confirmation';
+const CONFIRM_CANCELLED = 'Cancelled in APEX';
 
 // Ends the in-flight manual-confirm wait, if any. Set only while
 // waitConfirmationResolved is pending — there is at most one, because the
@@ -44,11 +45,12 @@ export async function waitActionFeedback(
    */
   onManualConfirm?: (pending: boolean) => void
 ): Promise<string | undefined> {
-  const overlay = await $(tile.anchor, C.ActionFeedback.overlay);
-  if (!overlay) {
+  const firstOverlay = await $(tile.anchor, C.ActionFeedback.overlay);
+  if (!firstOverlay) {
     return 'Action feedback overlay did not appear';
   }
-  if (!(await waitActionProgress(overlay))) {
+  let overlay = await followProgress(tile, firstOverlay);
+  if (!overlay) {
     return FEEDBACK_LOST;
   }
   if (overlay.classList.contains(C.ActionConfirmationOverlay.container)) {
@@ -63,6 +65,9 @@ export async function waitActionFeedback(
         return 'Confirmation overlay is missing confirm button';
       }
       await clickElement(confirm);
+      if (!(await waitConfirmationResolved(overlay, PROGRESS_TIMEOUT_MS))) {
+        return FEEDBACK_LOST;
+      }
     } else {
       // Manual confirm (the default): the user must tap APEX's CONFIRM
       // themselves. The buffer may be parked off-screen (openMobileBuffer
@@ -86,7 +91,14 @@ export async function waitActionFeedback(
         return CONFIRM_ABANDONED;
       }
     }
-    if (!(await waitActionProgress(overlay))) {
+    const nextOverlay = liveOverlay(tile, overlay);
+    if (!nextOverlay) {
+      // APEX swaps the dialog for its result in the same render, so nothing in
+      // its place means it was dismissed. Only a person can have done that.
+      return tile.anchor.isConnected && !autoConfirm ? CONFIRM_CANCELLED : FEEDBACK_LOST;
+    }
+    overlay = await followProgress(tile, nextOverlay);
+    if (!overlay) {
       return FEEDBACK_LOST;
     }
   }
@@ -103,6 +115,34 @@ export async function waitActionFeedback(
   return 'Unknown action feedback overlay';
 }
 
+// The overlay to read next. APEX may restyle one element through confirmation,
+// progress and result, or replace it at any of those points, so a detached
+// overlay means looking for its replacement. The replacement must itself be in
+// the document: if the whole buffer was removed, the old overlay is still
+// findable under the detached anchor.
+function liveOverlay(tile: PrunTile, overlay: HTMLElement): HTMLElement | undefined {
+  if (overlay.isConnected) {
+    return overlay;
+  }
+  const replacement = _$(tile.anchor, C.ActionFeedback.overlay) as HTMLElement | undefined;
+  return replacement?.isConnected ? replacement : undefined;
+}
+
+// Waits out the progress state across replacements. Resolves to the overlay
+// that left it, or undefined if feedback was lost or the time ran out. One
+// deadline covers every replacement, so the wait stays bounded.
+async function followProgress(
+  tile: PrunTile,
+  overlay: HTMLElement
+): Promise<HTMLElement | undefined> {
+  const deadline = Date.now() + PROGRESS_TIMEOUT_MS;
+  let current: HTMLElement | undefined = overlay;
+  while (current && !(await waitActionProgress(current, deadline - Date.now()))) {
+    current = current.isConnected ? undefined : liveOverlay(tile, current);
+  }
+  return current;
+}
+
 // Calls onDetached once the overlay leaves the document by any route: its
 // own removal, or removal of any ancestor. Watching only the parent's subtree
 // misses the parent itself being removed, so this watches the whole body and
@@ -117,15 +157,13 @@ function observeDetach(overlay: HTMLElement, onDetached: () => void): MutationOb
   return observer;
 }
 
-// Manual-confirm wait: resolves true when the overlay leaves the confirmation
-// state. Exits: (a) the overlay's own classList changes — after the user
-// taps CONFIRM, APEX transitions the same element through progress to
-// success/error, exactly the transition the auto-click path observes;
-// (b) the overlay is detached — the user tapped CANCEL or APEX dismissed it
-// (a cancel then falls through the success/error checks and fails the step);
-// (c) resolves false when the user abandons the wait from APXM.
-// No timeout: like waitAct(), a human decision is unbounded.
-function waitConfirmationResolved(overlay: HTMLElement): Promise<boolean> {
+// Resolves true when the overlay leaves the confirmation state: (a) its own
+// classList changes, or (b) it is detached, replaced by the next overlay or
+// dismissed by CANCEL (the caller tells those apart). Resolves false when
+// (c) the user abandons the wait from APXM, or (d) timeoutMs passes.
+// A manual confirm passes no timeout: like waitAct(), a human decision is
+// unbounded. After an auto-click it is machine time, so it is bounded.
+function waitConfirmationResolved(overlay: HTMLElement, timeoutMs?: number): Promise<boolean> {
   if (!overlay.classList.contains(C.ActionConfirmationOverlay.container) || !overlay.isConnected) {
     return Promise.resolve(true);
   }
@@ -138,6 +176,7 @@ function waitConfirmationResolved(overlay: HTMLElement): Promise<boolean> {
       settled = true;
       attrObserver.disconnect();
       removalObserver.disconnect();
+      clearTimeout(timer);
       abandonPendingConfirm = null;
       resolve(resolved);
     };
@@ -148,6 +187,8 @@ function waitConfirmationResolved(overlay: HTMLElement): Promise<boolean> {
     });
     attrObserver.observe(overlay, { attributes: true, attributeFilter: ['class'] });
     const removalObserver = observeDetach(overlay, () => done(true));
+    const timer =
+      timeoutMs === undefined ? undefined : setTimeout(() => done(false), timeoutMs);
     abandonPendingConfirm = () => {
       // Decide from the live DOM, not observer state: the class observer may
       // not have run yet for a transition that already happened.
@@ -176,7 +217,7 @@ function waitConfirmationResolved(overlay: HTMLElement): Promise<boolean> {
 // Resolves true when the overlay leaves the progress state, false if the
 // overlay is detached while in progress or stays there past the timeout.
 // Unlike the manual-confirm wait this is machine time, so it is bounded.
-function waitActionProgress(overlay: HTMLElement): Promise<boolean> {
+function waitActionProgress(overlay: HTMLElement, timeoutMs: number): Promise<boolean> {
   if (!overlay.classList.contains(C.ActionFeedback.progress)) {
     return Promise.resolve(true);
   }
@@ -197,6 +238,6 @@ function waitActionProgress(overlay: HTMLElement): Promise<boolean> {
     });
     attrObserver.observe(overlay, { attributes: true });
     const removalObserver = observeDetach(overlay, () => done(false));
-    const timer = setTimeout(() => done(false), PROGRESS_TIMEOUT_MS);
+    const timer = setTimeout(() => done(false), timeoutMs);
   });
 }

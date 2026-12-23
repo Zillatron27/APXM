@@ -111,9 +111,8 @@ describe('waitActionFeedback onManualConfirm signal', () => {
       events.push(p)
     );
 
-    // A cancel falls through the success/error checks — the action failed,
-    // but the visibility signal must still be balanced.
-    expect(error).toBe('Unknown action feedback overlay');
+    // The action failed, but the visibility signal must still be balanced.
+    expect(error).toBe('Cancelled in APEX');
     expect(events).toEqual([true, false]);
   });
 
@@ -156,6 +155,67 @@ describe('autoConfirm button match', () => {
 
     expect(error).toBe('Confirmation overlay is missing confirm button');
     expect(clicked).toEqual([]);
+  });
+});
+
+describe('overlay replaced by a new element', () => {
+  /** Swaps the overlay for a new one, as APEX does within a single render. */
+  function replaceOverlay(old: HTMLElement, className: string, message = ''): HTMLElement {
+    const next = document.createElement('div');
+    next.className = `af-overlay ${className}`;
+    const text = document.createElement('span');
+    text.className = 'af-message';
+    text.textContent = message;
+    next.appendChild(text);
+    old.replaceWith(next);
+    return next;
+  }
+
+  it('manual confirm: follows the replacement to success', async () => {
+    const fixture = buildConfirmationOverlay();
+    setTimeout(() => replaceOverlay(fixture.overlay, 'af-success'), 10);
+    await expect(waitActionFeedback({ anchor: fixture.anchor }, false)).resolves.toBeUndefined();
+  });
+
+  it('manual confirm: follows progress, then its replacement, to the error message', async () => {
+    const fixture = buildConfirmationOverlay();
+    setTimeout(() => {
+      const progress = replaceOverlay(fixture.overlay, 'af-progress');
+      setTimeout(() => replaceOverlay(progress, 'af-error', 'Not enough funds'), 10);
+    }, 10);
+    await expect(waitActionFeedback({ anchor: fixture.anchor }, false)).resolves.toBe(
+      'Not enough funds'
+    );
+  });
+
+  it('autoConfirm: follows a replacement that arrives after the click returns', async () => {
+    const fixture = buildConfirmationOverlay();
+    const confirm = fixture.overlay.querySelectorAll('button')[1];
+    const inert = confirm.cloneNode(true);
+    confirm.replaceWith(inert);
+    inert.addEventListener('click', () =>
+      setTimeout(() => replaceOverlay(fixture.overlay, 'af-success'), 10)
+    );
+    await expect(waitActionFeedback({ anchor: fixture.anchor }, true)).resolves.toBeUndefined();
+  });
+
+  it('does not restart the timeout for each replacement', async () => {
+    vi.useFakeTimers();
+    try {
+      const anchor = document.createElement('div');
+      document.body.appendChild(anchor);
+      const overlay = document.createElement('div');
+      overlay.className = 'af-overlay af-progress';
+      anchor.appendChild(overlay);
+      const result = waitActionFeedback({ anchor }, false);
+      await vi.advanceTimersByTimeAsync(40_000);
+      replaceOverlay(overlay, 'af-progress');
+      await vi.advanceTimersByTimeAsync(20_000);
+      await expect(result).resolves.toBe('Action feedback lost — check APEX');
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -217,7 +277,8 @@ describe('overlay removal at any ancestor level', () => {
       events.push(p)
     );
 
-    expect(error).toBe('Unknown action feedback overlay');
+    // The whole buffer went, so this was not the user's cancel.
+    expect(error).toBe('Action feedback lost — check APEX');
     expect(events).toEqual([true, false]);
   });
 
