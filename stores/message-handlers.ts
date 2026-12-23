@@ -658,8 +658,11 @@ export function initMessageHandlers(): void {
     const stationEntity = address?.lines?.find((l) => l.type === 'STATION')?.entity;
     const stationNaturalId =
       typeof stationEntity?.naturalId === 'string' ? stationEntity.naturalId : null;
+    const planetEntity = address?.lines?.find((l) => l.type === 'PLANET')?.entity;
+    const planetNaturalId =
+      typeof planetEntity?.naturalId === 'string' ? planetEntity.naturalId : null;
 
-    return { warehouseId, storeId, systemNaturalId, stationNaturalId };
+    return { warehouseId, storeId, systemNaturalId, stationNaturalId, planetNaturalId };
   }
 
   // Extract an embedded PrunApi.Store from a warehouse entry if present, so

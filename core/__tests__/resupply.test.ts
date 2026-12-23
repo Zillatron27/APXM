@@ -18,6 +18,7 @@ import { useSitesStore } from '../../stores/entities/sites';
 import { useWorkforceStore } from '../../stores/entities/workforce';
 import { useStorageStore } from '../../stores/entities/storage';
 import { useMaterialsStore } from '../../stores/reference';
+import { useWarehouseStore } from '../../stores/warehouses';
 import {
   createAddress,
   createMaterial,
@@ -282,11 +283,26 @@ describe('store-reading entry points', () => {
       .setOne(createStorageWithItems(siteId, [{ ticker: 'RAT', amount: 30 }]));
     useStorageStore
       .getState()
-      .setOne(createStorageWithItems(siteId, [{ ticker: 'RAT', amount: 25 }], 'WAREHOUSE_STORE'));
+      .setOne(createStorageWithItems('wh-1', [{ ticker: 'RAT', amount: 25 }], 'WAREHOUSE_STORE'));
+    useWarehouseStore.getState().setWarehouses([
+      {
+        warehouseId: 'wh-1',
+        storeId: '',
+        systemNaturalId: 'MORIA',
+        stationNaturalId: null,
+        planetNaturalId: 'TEST',
+      },
+    ]);
   });
 
   it('reads the base warehouse, not the base store, as warehouse stock', () => {
     expect(getBaseWarehouseStock(siteId).get('RAT')).toBe(25);
+  });
+
+  it('ignores a warehouse on another planet', () => {
+    const [warehouse] = useWarehouseStore.getState().warehouses;
+    useWarehouseStore.getState().setWarehouses([{ ...warehouse, planetNaturalId: 'OTHER' }]);
+    expect(getBaseWarehouseStock(siteId).size).toBe(0);
   });
 
   it('nets store and warehouse stock off the site bill', () => {

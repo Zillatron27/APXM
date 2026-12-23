@@ -57,7 +57,7 @@ describe('StepGenerator.generateSteps', () => {
     ['the warehouse id when no store id was recorded', ''],
   ])('builds WAR state via the static CX map, finding the store by %s', async (_case, storeId) => {
     useWarehouseStore.getState().setWarehouses([
-      { warehouseId: 'wh-ai', storeId, systemNaturalId: 'AI', stationNaturalId: 'ANT' },
+      { warehouseId: 'wh-ai', storeId, systemNaturalId: 'AI', stationNaturalId: 'ANT', planetNaturalId: null },
     ]);
     useStorageStore.getState().setAll([
       createTestStorage({
