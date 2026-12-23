@@ -5,6 +5,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { listLoadableMaterials, validateLoadPicks } from '../load-cargo';
 import type { MaterialInfo } from '../../stores/reference';
 import { useSitesStore, useShipsStore } from '../../stores/entities';
+import { useWarehouseStore } from '../../stores/warehouses';
 import {
   createTestShip,
   createTestSite,
@@ -59,9 +60,38 @@ function seed(opts: { holdFreeWeight?: number; holdFreeVolume?: number } = {}) {
 beforeEach(() => {
   useShipsStore.getState().clear();
   useSitesStore.getState().clear();
+  useWarehouseStore.getState().clear();
 });
 
 describe('listLoadableMaterials', () => {
+  it.each([
+    ["the ship's planet", 'MONTEM', true],
+    ['another planet in the same system', 'PROMITOR', false],
+  ])('warehouse on %s: offered only from the same planet', (_where, planetNaturalId, offered) => {
+    const { ship, hold } = seed();
+    useWarehouseStore.getState().setWarehouses([
+      { warehouseId: 'wh-1', storeId: 'ws-1', systemNaturalId: 'MORIA', stationNaturalId: null, planetNaturalId },
+    ]);
+    const warehouse = createTestStorage({
+      id: 'ws-1',
+      name: null,
+      addressableId: 'wh-1',
+      type: 'WAREHOUSE_STORE',
+      items: [item('RAT', 50)],
+    });
+
+    const list = listLoadableMaterials(ship, [hold, warehouse], getMaterial);
+
+    if (!offered) {
+      expect(list).toEqual({ available: false, reason: 'nothing-loadable' });
+      return;
+    }
+    expect(list).toMatchObject({
+      available: true,
+      materials: [{ ticker: 'RAT', sourceStoreId: 'ws-1', sourceLabel: 'warehouse', stock: 50 }],
+    });
+  });
+
   it('counts every unit that fits despite float rounding (1.2 m3 hold holding 0.30 has room for 15)', () => {
     const { ship, site, hold } = seed();
     const partlyFull = { ...hold, volumeCapacity: 1.2, volumeLoad: 0.3 };

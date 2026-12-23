@@ -117,7 +117,7 @@ describe('message-handlers', () => {
     // Populate the three ACT-engine stores (not covered by clearAllEntityStores).
     function populateActStores(): void {
       useWarehouseStore.getState().setWarehouses([
-        { warehouseId: 'w1', storeId: 's1', systemNaturalId: 'CI', stationNaturalId: 'CI1' },
+        { warehouseId: 'w1', storeId: 's1', systemNaturalId: 'CI', stationNaturalId: 'CI1', planetNaturalId: null },
       ]);
       useExchangeStore.getState().setExchange('CI1', 'BEN');
       useCxobStore.getState().setOrderBook('RAT.CI1', {
@@ -851,7 +851,29 @@ describe('message-handlers', () => {
         storeId: 'store-1',
         systemNaturalId: 'CI',
         stationNaturalId: 'CI1',
+        planetNaturalId: null,
       });
+    });
+
+    it('records the planet of a planet-side warehouse', () => {
+      dispatchMessage('WAREHOUSE_STORAGES', {
+        storages: [
+          {
+            warehouseId: 'w-planet',
+            storeId: 's-planet',
+            address: {
+              lines: [
+                { type: 'SYSTEM', entity: { naturalId: 'ZV-307' } },
+                { type: 'PLANET', entity: { naturalId: 'ZV-307b' } },
+              ],
+            },
+          },
+        ],
+      });
+
+      const loc = useWarehouseStore.getState().getByPlanet('ZV-307b');
+      expect(loc?.warehouseId).toBe('w-planet');
+      expect(loc?.stationNaturalId).toBeNull();
     });
 
     it('shape 2: embedded store object — storeId taken from it AND the store lands in the storage store', () => {

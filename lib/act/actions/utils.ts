@@ -49,7 +49,12 @@ export function serializeStorage(storage: PrunApi.Store): string {
       const wh = useWarehouseStore.getState().warehouses.find(
         (w) => w.warehouseId === storage.addressableId,
       );
-      const label = wh?.stationNaturalId ?? wh?.systemNaturalId ?? storage.name ?? storage.addressableId;
+      const label =
+        wh?.stationNaturalId ??
+        wh?.planetNaturalId ??
+        wh?.systemNaturalId ??
+        storage.name ??
+        storage.addressableId;
       return label + ' Warehouse';
     }
     default:
@@ -130,9 +135,9 @@ function getStoreAddress(store: PrunApi.Store): PrunApi.Address | undefined {
         (w) => w.warehouseId === store.addressableId,
       );
       if (!wh) return undefined;
-      const naturalId = wh.stationNaturalId ?? wh.systemNaturalId;
+      const naturalId = wh.stationNaturalId ?? wh.planetNaturalId ?? wh.systemNaturalId;
       if (!naturalId) return undefined;
-      const lineType = wh.stationNaturalId ? 'STATION' : 'SYSTEM';
+      const lineType = wh.stationNaturalId ? 'STATION' : wh.planetNaturalId ? 'PLANET' : 'SYSTEM';
       return {
         lines: [{ type: lineType, entity: { id: naturalId, naturalId, name: naturalId } }],
       } as PrunApi.Address;
