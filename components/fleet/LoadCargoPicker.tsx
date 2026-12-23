@@ -4,12 +4,10 @@ import { btnPrimary, btnSecondary } from '../shared/button';
 import { runShipLoadCargo } from '../../lib/ship-actions';
 import { useLoadableMaterials, LOADABLE_REASON_TEXT } from './useLoadableMaterials';
 import { useMaterialsStore } from '../../stores/reference';
-import { getMaterialCategory } from '../../lib/material-lookup';
+import { isConsumable } from '../../lib/material-lookup';
 import type { LoadableMaterial, LoadPick } from '../../core/load-cargo';
 
 type CargoFilter = 'all' | 'inv' | 'war' | 'consumables' | 'other';
-
-const isConsumable = (ticker: string) => getMaterialCategory(ticker).startsWith('consumable');
 
 const FILTER_MATCHES: Record<CargoFilter, (row: LoadableMaterial) => boolean> = {
   all: () => true,

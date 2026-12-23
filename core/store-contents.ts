@@ -1,7 +1,6 @@
 /** What a store holds, one line per material. */
 
 import type { PrunApi } from '../types/prun-api';
-import { getMaterialCategory } from '../lib/material-lookup';
 
 export interface StoreContentsLine {
   id: string;
@@ -13,7 +12,7 @@ export interface StoreContentsLine {
   volume: number;
 }
 
-export type ContentsSort = 'type' | 'amount' | 'name';
+export type ContentsSort = 'name' | 'most' | 'least';
 
 /**
  * Free stock is added up per material. Shipments stay separate, so stock never
@@ -46,16 +45,9 @@ function compareLines(a: StoreContentsLine, b: StoreContentsLine, sort: Contents
   switch (sort) {
     case 'name':
       return byTicker;
-    case 'amount':
+    case 'most':
       return b.material.amount - a.material.amount || byTicker;
-    case 'type':
-      return compareCategories(a.material.ticker, b.material.ticker) || byTicker;
+    case 'least':
+      return a.material.amount - b.material.amount || byTicker;
   }
-}
-
-/** Materials with no known category go last. */
-function compareCategories(tickerA: string, tickerB: string): number {
-  const a = getMaterialCategory(tickerA);
-  const b = getMaterialCategory(tickerB);
-  return Number(!a) - Number(!b) || a.localeCompare(b);
 }

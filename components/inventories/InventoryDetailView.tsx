@@ -1,15 +1,18 @@
 import { useState } from 'react';
 import { listStoreContents, type ContentsSort, type StoreContentsLine } from '../../core/store-contents';
 import { useStorageStore } from '../../stores/entities/storage';
-import { MaterialTile } from '../shared';
+import { isConsumable } from '../../lib/material-lookup';
+import { FilterBar, MaterialTile } from '../shared';
 import { StorageAge } from './StorageAge';
 import { useInventories } from './useInventories';
 
-const SORTS: { id: ContentsSort; label: string }[] = [
-  { id: 'type', label: 'Type' },
-  { id: 'amount', label: 'Amount' },
-  { id: 'name', label: 'A–Z' },
-];
+type ContentsFilter = 'all' | 'consumables' | 'other';
+
+const FILTER_MATCHES: Record<ContentsFilter, (line: StoreContentsLine) => boolean> = {
+  all: () => true,
+  consumables: ({ material }) => material !== null && isConsumable(material.ticker),
+  other: ({ material }) => material === null || !isConsumable(material.ticker),
+};
 
 /** Up to two decimals, never rounded up. The nudge absorbs float error (0.29 * 100). */
 function formatLoad(value: number): string {
@@ -22,11 +25,13 @@ function formatLoad(value: number): string {
 export function InventoryDetailView({ storeId }: { storeId: string }) {
   const store = useStorageStore((s) => s.entities.get(storeId));
   const fill = useInventories().find((row) => row.storeId === storeId)?.fill;
-  const [sort, setSort] = useState<ContentsSort>('type');
+  const [sort, setSort] = useState<ContentsSort>('name');
+  const [filter, setFilter] = useState<ContentsFilter>('all');
 
   if (!store) return <p className="text-sm text-apxm-muted">Inventory data unavailable.</p>;
 
   const lines = listStoreContents(store, sort);
+  const visible = lines.filter(FILTER_MATCHES[filter]);
   const fullInDays = fill?.fullInDays ?? null;
 
   return (
@@ -47,26 +52,25 @@ export function InventoryDetailView({ storeId }: { storeId: string }) {
         <p className="py-4 text-center text-sm text-apxm-muted">Empty</p>
       ) : (
         <>
-          <div className="mt-2 flex gap-4" role="group" aria-label="Sort by">
-            {SORTS.map(({ id, label }) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setSort(id)}
-                aria-pressed={sort === id}
-                className="min-h-touch min-w-touch text-left font-mono text-xs uppercase"
-              >
-                <span
-                  className={`pb-1 ${
-                    sort === id
-                      ? 'text-prun-yellow border-b border-prun-yellow'
-                      : 'text-apxm-text/70 hover:text-apxm-text'
-                  }`}
-                >
-                  {label}
-                </span>
-              </button>
-            ))}
+          {/* What to show on the left, what order on the right. */}
+          <div className="mt-4 flex justify-between">
+            <FilterBar<ContentsFilter>
+              options={[
+                { id: 'all', label: 'ALL' },
+                { id: 'consumables', label: 'CONS' },
+                { id: 'other', label: 'OTHER' },
+              ]}
+              activeFilters={new Set([filter])}
+              onChange={setFilter}
+            />
+            <FilterBar<'amount' | 'name'>
+              options={[
+                { id: 'amount', label: `AMOUNT ${sort === 'least' ? '▲' : '▼'}` },
+                { id: 'name', label: 'A–Z' },
+              ]}
+              activeFilters={new Set([sort === 'name' ? 'name' : 'amount'])}
+              onChange={(id) => setSort(id === 'name' ? 'name' : sort === 'most' ? 'least' : 'most')}
+            />
           </div>
           <table className="w-full text-right font-mono text-xs tabular-nums text-apxm-text">
             <thead className="text-[10px] text-apxm-text/70">
@@ -78,11 +82,16 @@ export function InventoryDetailView({ storeId }: { storeId: string }) {
               </tr>
             </thead>
             <tbody>
-              {lines.map((line) => (
+              {visible.map((line) => (
                 <ContentsRow key={line.id} line={line} />
               ))}
             </tbody>
           </table>
+          {visible.length === 0 && (
+            <p className="py-4 text-center text-sm text-apxm-muted">
+              No materials match the selected filter
+            </p>
+          )}
         </>
       )}
     </div>

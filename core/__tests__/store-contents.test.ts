@@ -35,18 +35,14 @@ const show = (sort: ContentsSort) =>
 const shipments = ['RAT 30 shipment', '? 7 shipment'];
 
 describe('listStoreContents', () => {
-  it('groups by category, unknown categories next, shipments last', () => {
-    // agricultural-products, consumables-basic, metals, then the unknown ZZZ
-    expect(show('type')).toEqual(['GRN 20', 'RAT 6', 'FE 10', 'ZZZ 40', ...shipments]);
-  });
-
-  it('sorts by amount and by name', () => {
-    expect(show('amount')).toEqual(['ZZZ 40', 'GRN 20', 'FE 10', 'RAT 6', ...shipments]);
+  it('sorts by name and by amount either way, always with shipments last', () => {
     expect(show('name')).toEqual(['FE 10', 'GRN 20', 'RAT 6', 'ZZZ 40', ...shipments]);
+    expect(show('most')).toEqual(['ZZZ 40', 'GRN 20', 'FE 10', 'RAT 6', ...shipments]);
+    expect(show('least')).toEqual(['RAT 6', 'FE 10', 'GRN 20', 'ZZZ 40', ...shipments]);
   });
 
   it('accounts for the whole load', () => {
-    const total = listStoreContents(store, 'type').reduce((sum, l) => sum + l.weight, 0);
+    const total = listStoreContents(store, 'name').reduce((sum, l) => sum + l.weight, 0);
     expect(total).toBe(113);
   });
 });

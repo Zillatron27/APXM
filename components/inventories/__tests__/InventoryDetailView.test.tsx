@@ -32,10 +32,12 @@ afterEach(() => {
   host.remove();
 });
 
+const tap = (label: string) =>
+  act(() => [...host.querySelectorAll('button')].find((b) => b.textContent === label)!.click());
 const tickers = () => [...host.querySelectorAll('tbody tr')].map((r) => r.children[0].textContent);
 
 describe('InventoryDetailView', () => {
-  it('shows exact weight and volume, the forecast, and sortable materials', () => {
+  it('shows exact weight and volume, the forecast, and materials to sort and filter', () => {
     const items = createStorageWithItems('site-1', [
       { ticker: 'RAT', name: 'Rations', amount: 5 },
       { ticker: 'FE', name: 'Iron', amount: 1200 },
@@ -55,10 +57,21 @@ describe('InventoryDetailView', () => {
     expect(host.textContent).toContain('1,240.29 / 1,500 t');
     expect(host.textContent).toContain('0.29 / 1,500 m³');
     expect(host.textContent).toContain('FULL IN 2D');
-    expect(tickers()).toEqual(['RAT', 'FE']);
-
-    act(() => [...host.querySelectorAll('button')].find((b) => b.textContent === 'Amount')!.click());
     expect(tickers()).toEqual(['FE', 'RAT']);
+
+    tap('AMOUNT ▼');
+    expect(tickers()).toEqual(['FE', 'RAT']);
+    tap('AMOUNT ▼');
+    expect(tickers()).toEqual(['RAT', 'FE']);
+    tap('AMOUNT ▲');
+    expect(tickers()).toEqual(['FE', 'RAT']);
+
+    tap('CONS');
+    expect(tickers()).toEqual(['RAT']);
+    tap('OTHER');
+    expect(tickers()).toEqual(['FE']);
+    tap('ALL');
+    expect(tickers()).toHaveLength(2);
   });
 
   it('says so when the store is empty or gone', () => {
