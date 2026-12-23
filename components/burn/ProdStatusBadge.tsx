@@ -9,9 +9,8 @@ const tierClasses = {
 } as const;
 
 /**
- * Production status badge: ✓ all running, fraction (e.g. 21/24) partially
- * running, ∅ stopped, ? unknown. Distinct glyphs (not colour alone) keep the
- * states legible under CVD. Pass `interactive` when the badge drills into the
+ * Production status badge: buildings running out of the total (e.g. 21/24),
+ * ∅ stopped, ? unknown, so the state never rests on colour alone. Pass `interactive` when the badge drills into the
  * production sheet — it gains the keycap affordance (tap handler lives on the
  * wrapper).
  */
