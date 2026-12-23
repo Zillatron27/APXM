@@ -1,7 +1,7 @@
-// Load-cargo planning: which local materials can go into the ship's hold,
-// from where, and how many fit. Pure decision logic — the transfers are
-// driven by lib/ship-actions.ts. Unlike fuel (volume-only), the hold is
-// constrained by BOTH weight and volume.
+// Cargo planning: which local materials can go into a ship's hold, or between
+// a base and its warehouse, from where, and how many fit. Pure decision logic —
+// the transfers are driven by lib/ship-actions.ts. Unlike fuel (volume-only),
+// these stores are constrained by BOTH weight and volume.
 //
 // Same accepted location gap as core/refuel.ts: atSameLocation compares
 // PLANET/STATION lines only, so deep-space (system-only) warehouses never
@@ -25,7 +25,7 @@ export interface LoadableMaterial {
   sourceStoreId: string;
   source: CargoSource;
   stock: number;
-  /** Units that fit the hold ALONE (per-row cap; the combined fit across a
+  /** Units that fit the target store ALONE (per-row cap; the combined fit across a
    *  multi-material pick is validated separately). */
   maxUnits: number;
 }
@@ -70,13 +70,36 @@ export function listLoadableMaterials(
 ): LoadableList {
   const hold = allStores.find((s) => s.id === ship.idShipStore);
   if (!hold) return { available: false, reason: 'no-hold' };
-  const freeWeight = hold.weightCapacity - hold.weightLoad;
-  const freeVolume = hold.volumeCapacity - hold.volumeLoad;
+  return listTransferable(hold, localSourceStores(ship, allStores), getMaterial);
+}
+
+/** Every material that can move from one store to another at the same place. */
+export function listMovableMaterials(
+  sourceStoreId: string,
+  targetStoreId: string,
+  allStores: PrunApi.Store[],
+  getMaterial: (ticker: string) => MaterialInfo | undefined
+): LoadableList {
+  const source = allStores.find((s) => s.id === sourceStoreId);
+  const target = allStores.find((s) => s.id === targetStoreId);
+  if (!source || !target || !atSameLocation(source, target)) {
+    return { available: false, reason: 'no-hold' };
+  }
+  return listTransferable(target, [source], getMaterial);
+}
+
+function listTransferable(
+  target: PrunApi.Store,
+  sourceStores: PrunApi.Store[],
+  getMaterial: (ticker: string) => MaterialInfo | undefined
+): LoadableList {
+  const freeWeight = target.weightCapacity - target.weightLoad;
+  const freeVolume = target.volumeCapacity - target.volumeLoad;
   if (freeWeight <= 0 || freeVolume <= 0) return { available: false, reason: 'hold-full' };
 
   const sources: { ticker: string; store: PrunApi.Store; stock: number }[] = [];
   let sawUnknownMaterial = false;
-  for (const store of localSourceStores(ship, allStores)) {
+  for (const store of sourceStores) {
     const tickers = new Set(store.items.flatMap((item) => item.quantity?.material.ticker ?? []));
     for (const ticker of tickers) {
       const stock = stockOf(store, ticker);
@@ -123,19 +146,19 @@ export function listLoadableMaterials(
  * Act-time recheck of the user's picks against live data: every pick must
  * still source (refuse the whole run otherwise — no silent substitution),
  * amounts are re-capped to current stock (a clamp is visible in the returned
- * amounts), and the COMBINED weight+volume of the batch must fit the hold.
+ * amounts), and the COMBINED weight+volume of the batch must fit the target.
+ *
+ * @param list - What can be transferred now, listed at act time
  */
-export function validateLoadPicks(
+export function validatePicks(
   picks: LoadPick[],
-  ship: PrunApi.Ship,
-  allStores: PrunApi.Store[],
+  list: LoadableList,
   getMaterial: (ticker: string) => MaterialInfo | undefined
 ): ValidatedLoad {
   const active = picks.filter((p) => p.amount > 0);
   if (active.length === 0) return { ok: false, reason: 'Nothing selected' };
 
-  const list = listLoadableMaterials(ship, allStores, getMaterial);
-  if (!list.available) return { ok: false, reason: 'Nothing loadable here any more' };
+  if (!list.available) return { ok: false, reason: 'Nothing here can be transferred any more' };
 
   let weight = 0;
   let volume = 0;
@@ -158,7 +181,7 @@ export function validateLoadPicks(
     });
   }
   if (weight > list.freeWeight || volume > list.freeVolume) {
-    return { ok: false, reason: 'Selection exceeds the hold capacity' };
+    return { ok: false, reason: 'Selection exceeds the capacity left' };
   }
   return { ok: true, picks: validated };
 }

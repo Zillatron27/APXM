@@ -7,6 +7,7 @@
 - **Inventories panel on the Status tab** — your fullest stores, with a new INV tab listing every exchange warehouse, base (with its planet's warehouse beside it), other planet warehouse and ship, filtered by type or searched by name (based on rPrun's `XIT INV`) (#128)
 - **Inventory contents** — tap a base, warehouse or exchange in the inventories, or a base's INV or WAR bar, to see its weight, volume and materials (#128)
 - **Load and unload from an inventory** — an inventory's contents list your ships docked there or on their way, with UNLOAD and LOAD for docked ones, as on the ship's own sheet. A rocket on the INV tab marks these places: filled when a ship is docked, outlined when one is only inbound
+- **Move between a base and its warehouse** — an inventory's contents have a MOVE TO WAR or MOVE TO INV button, which works like Load Cargo
 - **Find a material** — search the INV tab for a ticker, e.g. RAT, to see how much you hold and where
 - **Show, hide or collapse Status panels** — Settings > Status Panels turns any of the movable panels on or off. All of them can now be collapsed, and stay that way after a reload
 - **Storage and warehouse bars on each base** — how full they are by weight or volume, whichever is fuller, with inbound cargo shown fainter. A full store says FULL, and a base about to fill before its next resupply says so, e.g. FULL IN 2D (based on rPrun's `XIT BS`) (#127)
@@ -17,6 +18,7 @@
 ### Changed
 
 - **CAT sort** — groups materials by category, as in APEX's inventories. It is in inventory contents and Load Cargo, where it replaces the OTHER filter, and in the Empire panel, where it replaces TYPE. Load Cargo's filters no longer show counts, to make room
+- Load Cargo's button counts what you picked, e.g. LOAD 3 SELECTED, including materials the current filter hides. It stays in place when the list gets shorter, and the result stays on screen when nothing is left to load
 - Detail sheets open to a fixed height, so buttons stay put when you switch or filter
 - Filters have a larger tap area on every screen
 - Settings moved from the tab bar to a cog in the header, next to the notifications bell, to make room for INV
@@ -34,6 +36,7 @@
 - **Layout stretching sideways on long-press** — in Firefox, selecting text near the right edge no longer pushes the layout off the screen (#124)
 - **Send Ship arrival time on flights over a day** — the arrival clock ignored the days, so it could read 24 hours or more early
 - **Empire sort** — materials with no known category sorted first instead of last
+- **Load Cargo rows** — rows tagged INV, WAR or SHIP no longer run off the side of the narrowest phones
 - **Phantom shortage on balanced materials** — a base making exactly as much of a material as it uses could show a red rate, a need of +1 and count as GREEN; it now shows no need and counts as INF
 - **Planet warehouses in Load Cargo and Refuel** — stock in a warehouse on the planet your ship is at is now offered; before, only the base store and exchange warehouses were (#125). A material held in both places is listed once for each, so you can load from either, and Load Cargo has INV and WAR filters
 - **Keyboard opening in Send Ship** — picking a destination no longer brings up the on-screen keyboard over the flight controls (#126)

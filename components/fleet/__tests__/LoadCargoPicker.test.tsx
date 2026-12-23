@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { LoadCargoPicker } from '../LoadCargoPicker';
+import { useMaterialsStore } from '../../../stores/reference';
 import type { CargoSource, LoadableMaterial } from '../../../core/load-cargo';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -99,6 +100,18 @@ describe('LoadCargoPicker filters', () => {
     );
     expect(host.textContent).toContain('Loading Dora');
     expect(rows()).toEqual(['ADE amount from WAR', 'RAT amount from WAR']);
+  });
+
+  it('counts the picks on the button, including ones the filter hides', () => {
+    act(() => useMaterialsStore.getState().setAll(
+      ['FIM', 'RAT'].map((ticker) => ({ ticker, name: ticker, category: '', weight: 0.1, volume: 0.1 }))
+    ));
+    expect(button('Load').textContent).toBe('Load selected');
+    tap('INV');
+    for (const plus of [...host.querySelectorAll('button')].filter((b) => b.textContent === '+10'))
+      act(() => plus.click());
+    tap('WAR');
+    expect(button('Load').textContent).toBe('Load 2 selected');
   });
 
   it('keeps an amount entered under one filter when switching to another', () => {
