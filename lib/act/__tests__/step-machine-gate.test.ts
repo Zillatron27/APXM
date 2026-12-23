@@ -155,7 +155,7 @@ describe('waitActionFeedback confirmation gate', () => {
     await done;
 
     expect(fixture.confirmClicks()).toBe(0);
-    expect(errors()).toContain('Unknown action feedback overlay');
+    expect(errors()).toContain('Cancelled in APEX');
     // Styles restored even on the failure path.
     expect(fixture.anchor.style.visibility).toBe('hidden');
     expect(fixture.anchor.style.left).toBe('-9999px');

@@ -111,9 +111,8 @@ describe('waitActionFeedback onManualConfirm signal', () => {
       events.push(p)
     );
 
-    // A cancel falls through the success/error checks — the action failed,
-    // but the visibility signal must still be balanced.
-    expect(error).toBe('Unknown action feedback overlay');
+    // The action failed, but the visibility signal must still be balanced.
+    expect(error).toBe('Cancelled in APEX');
     expect(events).toEqual([true, false]);
   });
 
@@ -133,7 +132,7 @@ describe('waitActionFeedback onManualConfirm signal', () => {
 });
 
 describe('autoConfirm button match', () => {
-  it('clicks the button labelled confirm, wherever it sits', async () => {
+  it('clicks the button that is not cancel, wherever it sits', async () => {
     const fixture = buildConfirmationOverlay();
     // Put the cancel button second so an index-based pick would hit it.
     fixture.overlay.appendChild(fixture.overlay.querySelector('button')!);
@@ -145,17 +144,97 @@ describe('autoConfirm button match', () => {
     expect(fixture.overlay.classList.contains('af-success')).toBe(true);
   });
 
-  it('clicks nothing and reports an error when no button is labelled confirm', async () => {
+  it('clicks a confirm button labelled for its action', async () => {
     const fixture = buildConfirmationOverlay();
+    fixture.overlay.querySelectorAll('button')[1].textContent = 'start';
+
+    const error = await waitActionFeedback({ anchor: fixture.anchor }, true);
+
+    expect(error).toBeUndefined();
+    expect(fixture.cancelClicks()).toBe(0);
+  });
+
+  it.each([
+    ['only cancel is offered', []],
+    ['two buttons are not cancel', ['start', 'start later']],
+  ])('clicks nothing and reports an error when %s', async (_case, labels) => {
+    const fixture = buildConfirmationOverlay();
+    fixture.overlay.querySelectorAll('button')[1].remove();
+    for (const label of labels) {
+      const btn = document.createElement('button');
+      btn.className = 'apex-btn';
+      btn.textContent = label;
+      fixture.overlay.appendChild(btn);
+    }
     const buttons = fixture.overlay.querySelectorAll('button');
-    buttons[1].textContent = 'ok';
     const clicked: string[] = [];
     buttons.forEach((btn) => btn.addEventListener('click', () => clicked.push(btn.textContent!)));
 
     const error = await waitActionFeedback({ anchor: fixture.anchor }, true);
 
-    expect(error).toBe('Confirmation overlay is missing confirm button');
+    expect(error).toBe('Could not identify the confirm button');
     expect(clicked).toEqual([]);
+  });
+});
+
+describe('overlay replaced by a new element', () => {
+  /** Swaps the overlay for a new one, as APEX does within a single render. */
+  function replaceOverlay(old: HTMLElement, className: string, message = ''): HTMLElement {
+    const next = document.createElement('div');
+    next.className = `af-overlay ${className}`;
+    const text = document.createElement('span');
+    text.className = 'af-message';
+    text.textContent = message;
+    next.appendChild(text);
+    old.replaceWith(next);
+    return next;
+  }
+
+  it('manual confirm: follows the replacement to success', async () => {
+    const fixture = buildConfirmationOverlay();
+    setTimeout(() => replaceOverlay(fixture.overlay, 'af-success'), 10);
+    await expect(waitActionFeedback({ anchor: fixture.anchor }, false)).resolves.toBeUndefined();
+  });
+
+  it('manual confirm: follows progress, then its replacement, to the error message', async () => {
+    const fixture = buildConfirmationOverlay();
+    setTimeout(() => {
+      const progress = replaceOverlay(fixture.overlay, 'af-progress');
+      setTimeout(() => replaceOverlay(progress, 'af-error', 'Not enough funds'), 10);
+    }, 10);
+    await expect(waitActionFeedback({ anchor: fixture.anchor }, false)).resolves.toBe(
+      'Not enough funds'
+    );
+  });
+
+  it('autoConfirm: follows a replacement that arrives after the click returns', async () => {
+    const fixture = buildConfirmationOverlay();
+    const confirm = fixture.overlay.querySelectorAll('button')[1];
+    const inert = confirm.cloneNode(true);
+    confirm.replaceWith(inert);
+    inert.addEventListener('click', () =>
+      setTimeout(() => replaceOverlay(fixture.overlay, 'af-success'), 10)
+    );
+    await expect(waitActionFeedback({ anchor: fixture.anchor }, true)).resolves.toBeUndefined();
+  });
+
+  it('does not restart the timeout for each replacement', async () => {
+    vi.useFakeTimers();
+    try {
+      const anchor = document.createElement('div');
+      document.body.appendChild(anchor);
+      const overlay = document.createElement('div');
+      overlay.className = 'af-overlay af-progress';
+      anchor.appendChild(overlay);
+      const result = waitActionFeedback({ anchor }, false);
+      await vi.advanceTimersByTimeAsync(40_000);
+      replaceOverlay(overlay, 'af-progress');
+      await vi.advanceTimersByTimeAsync(20_000);
+      await expect(result).resolves.toBe('Action feedback lost — check APEX');
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -217,7 +296,8 @@ describe('overlay removal at any ancestor level', () => {
       events.push(p)
     );
 
-    expect(error).toBe('Unknown action feedback overlay');
+    // The whole buffer went, so this was not the user's cancel.
+    expect(error).toBe('Action feedback lost — check APEX');
     expect(events).toEqual([true, false]);
   });
 

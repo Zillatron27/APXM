@@ -52,9 +52,12 @@ beforeEach(() => {
 });
 
 describe('StepGenerator.generateSteps', () => {
-  it('builds WAR state from warehouse + storage stores via the static CX map', async () => {
+  it.each([
+    ['the recorded store id', 'ws-1'],
+    ['the warehouse id when no store id was recorded', ''],
+  ])('builds WAR state via the static CX map, finding the store by %s', async (_case, storeId) => {
     useWarehouseStore.getState().setWarehouses([
-      { warehouseId: 'wh-ai', storeId: 'ws-1', systemNaturalId: 'AI', stationNaturalId: 'ANT' },
+      { warehouseId: 'wh-ai', storeId, systemNaturalId: 'AI', stationNaturalId: 'ANT' },
     ]);
     useStorageStore.getState().setAll([
       createTestStorage({

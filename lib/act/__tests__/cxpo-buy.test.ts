@@ -8,7 +8,7 @@ import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vite
 vi.mock('../_compat', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../_compat')>()),
   exchangesStore: { getNaturalIdFromCode: () => 'ANT' },
-  warehousesStore: { getByEntityNaturalId: () => ({ storeId: 'wh-1' }) },
+  warehousesStore: { resolveStoreId: () => ({ storeId: 'wh-1' }) },
   storagesStore: {
     getById: () => ({
       weightCapacity: 1e6,
