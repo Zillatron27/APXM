@@ -8,7 +8,7 @@ import type { InventoryType } from '../core/inventories';
  * Entity data is in stores/entities/*.ts.
  */
 
-export type TabId = 'status' | 'fleet' | 'bases' | 'contracts' | 'settings';
+export type TabId = 'status' | 'fleet' | 'bases' | 'inventories' | 'contracts' | 'settings';
 
 /**
  * Burn view filter tiers. 'surplus' is deliberately excluded: a site's
@@ -93,16 +93,12 @@ interface GameState {
    *  free so an alert's tap-through can open its target sheet over the list.
    *  Session-scoped. */
   alertsViewOpen: boolean;
-  /** True while the full inventories list replaces the active tab's content,
-   *  for the same reason. Notifications show over it. Session-scoped. */
-  inventoriesViewOpen: boolean;
   setApexVisible: (visible: boolean) => void;
   setActiveTab: (tab: TabId) => void;
   setDetailView: (view: DetailView | null) => void;
   setActConfirmPending: (pending: boolean) => void;
   setActionInFlight: (inFlight: boolean) => void;
   setAlertsViewOpen: (open: boolean) => void;
-  setInventoriesViewOpen: (open: boolean) => void;
   toggleBurnFilter: (filter: BurnFilter) => void;
   toggleFleetFilter: (filter: FleetFilter) => void;
   toggleContractFilter: (filter: ContractFilter) => void;
@@ -120,17 +116,15 @@ export const useGameState = create<GameState>((set) => ({
   actConfirmPending: false,
   actionInFlight: false,
   alertsViewOpen: false,
-  inventoriesViewOpen: false,
   setApexVisible: (apexVisible) => set({ apexVisible }),
-  // A tab tap is also the way out of the full views: the tab bar stays
-  // visible beneath them, so leaving one open would show a tab lit for
+  // A tab tap is also the way out of the Notifications view: the tab bar
+  // stays visible beneath it, so leaving it open would show a tab lit for
   // content that isn't on screen.
-  setActiveTab: (activeTab) => set({ activeTab, alertsViewOpen: false, inventoriesViewOpen: false }),
+  setActiveTab: (activeTab) => set({ activeTab, alertsViewOpen: false }),
   setDetailView: (detailView) => set({ detailView }),
   setActConfirmPending: (actConfirmPending) => set({ actConfirmPending }),
   setActionInFlight: (actionInFlight) => set({ actionInFlight }),
   setAlertsViewOpen: (alertsViewOpen) => set({ alertsViewOpen }),
-  setInventoriesViewOpen: (inventoriesViewOpen) => set({ inventoriesViewOpen }),
   toggleBurnFilter: (filter) =>
     set((state) => ({
       burnFilters: toggleFilterSelection(state.burnFilters, filter),

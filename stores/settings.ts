@@ -54,6 +54,7 @@ interface SettingsState {
   /** Status-tab panels the user has turned off. Listing the hidden ones means
    *  a new panel starts out shown. */
   hiddenStatusPanels: string[];
+  inventoriesPanelCollapsed: boolean;
   /** Material tickers the ACT engine must never generate CX Buy steps for.
    *  No UI yet — consumed by the engine port (#25/#28). */
   noBuy: string[];
@@ -85,6 +86,7 @@ interface SettingsActions {
   setRprunFeaturesDisabled: (disabled: boolean) => void;
   setStatusPanelOrder: (order: string[]) => void;
   toggleStatusPanel: (id: StatusPanelId) => void;
+  toggleInventoriesPanelCollapsed: () => void;
   setNoBuy: (tickers: string[]) => void;
   setRefreshMode: (mode: RefreshMode) => void;
   setAutoConfirm: (enabled: boolean) => void;
@@ -115,6 +117,7 @@ const initialState: SettingsState = {
   rprunFeaturesDisabled: false,
   statusPanelOrder: [...STATUS_PANEL_IDS],
   hiddenStatusPanels: [],
+  inventoriesPanelCollapsed: false,
   noBuy: [],
   refreshMode: 'manual',
   autoConfirm: false,
@@ -221,6 +224,8 @@ export const useSettingsStore = create<SettingsStore>()(
             ? state.hiddenStatusPanels.filter((hidden) => hidden !== id)
             : [...state.hiddenStatusPanels, id],
         })),
+      toggleInventoriesPanelCollapsed: () =>
+        set((state) => ({ inventoriesPanelCollapsed: !state.inventoriesPanelCollapsed })),
 
       setNoBuy: (tickers) => set({ noBuy: tickers }),
       setRefreshMode: (mode) => set({ refreshMode: mode }),

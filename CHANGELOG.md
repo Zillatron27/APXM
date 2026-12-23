@@ -4,7 +4,7 @@
 
 ### Added
 
-- **Inventories panel on the Status tab** — your fullest stores, with VIEW ALL listing every exchange warehouse, base, planet warehouse and ship, filtered by type or searched by name (based on rPrun's `XIT INV`) (#128)
+- **Inventories panel on the Status tab** — your fullest stores, collapsible, with a new INV tab listing every exchange warehouse, base, planet warehouse and ship, filtered by type or searched by name (based on rPrun's `XIT INV`) (#128)
 - **Show or hide Status panels** — Settings > Status Panels turns any of the movable panels on or off
 - **Storage and warehouse bars on each base** — how full they are by weight or volume, whichever is fuller, with inbound cargo shown fainter. A full store says FULL, and a base about to fill before its next resupply says so, e.g. FULL IN 2D (based on rPrun's `XIT BS`) (#127)
 - **Inbound ship cargo counts toward a base's burn** (matches rPrun's BURN) — cargo on your ships flying to a base's planet counts as stock in days remaining and need, with a per-base rocket toggle on the BURN sheet to exclude it (lit = counted, as in rPrun)
