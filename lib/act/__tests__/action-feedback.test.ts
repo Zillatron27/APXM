@@ -132,7 +132,7 @@ describe('waitActionFeedback onManualConfirm signal', () => {
 });
 
 describe('autoConfirm button match', () => {
-  it('clicks the button labelled confirm, wherever it sits', async () => {
+  it('clicks the button that is not cancel, wherever it sits', async () => {
     const fixture = buildConfirmationOverlay();
     // Put the cancel button second so an index-based pick would hit it.
     fixture.overlay.appendChild(fixture.overlay.querySelector('button')!);
@@ -144,16 +144,35 @@ describe('autoConfirm button match', () => {
     expect(fixture.overlay.classList.contains('af-success')).toBe(true);
   });
 
-  it('clicks nothing and reports an error when no button is labelled confirm', async () => {
+  it('clicks a confirm button labelled for its action', async () => {
     const fixture = buildConfirmationOverlay();
+    fixture.overlay.querySelectorAll('button')[1].textContent = 'start';
+
+    const error = await waitActionFeedback({ anchor: fixture.anchor }, true);
+
+    expect(error).toBeUndefined();
+    expect(fixture.cancelClicks()).toBe(0);
+  });
+
+  it.each([
+    ['only cancel is offered', []],
+    ['two buttons are not cancel', ['start', 'start later']],
+  ])('clicks nothing and reports an error when %s', async (_case, labels) => {
+    const fixture = buildConfirmationOverlay();
+    fixture.overlay.querySelectorAll('button')[1].remove();
+    for (const label of labels) {
+      const btn = document.createElement('button');
+      btn.className = 'apex-btn';
+      btn.textContent = label;
+      fixture.overlay.appendChild(btn);
+    }
     const buttons = fixture.overlay.querySelectorAll('button');
-    buttons[1].textContent = 'ok';
     const clicked: string[] = [];
     buttons.forEach((btn) => btn.addEventListener('click', () => clicked.push(btn.textContent!)));
 
     const error = await waitActionFeedback({ anchor: fixture.anchor }, true);
 
-    expect(error).toBe('Confirmation overlay is missing confirm button');
+    expect(error).toBe('Could not identify the confirm button');
     expect(clicked).toEqual([]);
   });
 });

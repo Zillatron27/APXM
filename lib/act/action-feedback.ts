@@ -55,14 +55,15 @@ export async function waitActionFeedback(
   }
   if (overlay.classList.contains(C.ActionConfirmationOverlay.container)) {
     if (autoConfirm) {
-      // Matched by label, never position — the mirror of the cancel match in
-      // waitConfirmationResolved. No label match clicks nothing: guessing
-      // here could tap the wrong button. textContent is lowercase in APEX.
-      const confirm = _$$(overlay, C.Button.btn).find(btn =>
-        /confirm/i.test(btn.textContent ?? ''),
+      // The confirm label varies by action (a flight's says "start"), so it is
+      // the one button that is not cancel. Any other count clicks nothing:
+      // guessing here could tap the wrong button.
+      const candidates = _$$(overlay, C.Button.btn).filter(btn =>
+        !/cancel/i.test(btn.textContent ?? ''),
       );
-      if (confirm === undefined) {
-        return 'Confirmation overlay is missing confirm button';
+      const confirm = candidates[0];
+      if (confirm === undefined || candidates.length > 1) {
+        return 'Could not identify the confirm button';
       }
       await clickElement(confirm);
       if (!(await waitConfirmationResolved(overlay, PROGRESS_TIMEOUT_MS))) {
