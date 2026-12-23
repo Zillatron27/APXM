@@ -16,6 +16,7 @@
 
 ### Changed
 
+- **CAT sort** — groups materials by category, as in APEX's inventories. It is in inventory contents and Load Cargo, where it replaces the OTHER filter, and in the Empire panel, where it replaces TYPE. Load Cargo's filters no longer show counts, to make room
 - Detail sheets open to a fixed height, so buttons stay put when you switch or filter
 - Filters have a larger tap area on every screen
 - Settings moved from the tab bar to a cog in the header, next to the notifications bell, to make room for INV
@@ -32,6 +33,7 @@
 - **Old burn data shown as just updated** — loading APEX marked every base "updated", even when its workforce and production came from the cache and could be a day old. Each base now shows when those last arrived ("cached · 3h ago"), and the 24-hour cache limit applies to each base separately
 - **Layout stretching sideways on long-press** — in Firefox, selecting text near the right edge no longer pushes the layout off the screen (#124)
 - **Send Ship arrival time on flights over a day** — the arrival clock ignored the days, so it could read 24 hours or more early
+- **Empire sort** — materials with no known category sorted first instead of last
 - **Phantom shortage on balanced materials** — a base making exactly as much of a material as it uses could show a red rate, a need of +1 and count as GREEN; it now shows no need and counts as INF
 - **Planet warehouses in Load Cargo and Refuel** — stock in a warehouse on the planet your ship is at is now offered; before, only the base store and exchange warehouses were (#125). A material held in both places is listed once for each, so you can load from either, and Load Cargo has INV and WAR filters
 - **Keyboard opening in Send Ship** — picking a destination no longer brings up the on-screen keyboard over the flight controls (#126)

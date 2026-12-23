@@ -18,12 +18,11 @@ interface FillWarning {
   color: string;
 }
 
-type ContentsFilter = 'all' | 'consumables' | 'other';
+type ContentsFilter = 'all' | 'consumables';
 
 const FILTER_MATCHES: Record<ContentsFilter, (line: StoreContentsLine) => boolean> = {
   all: () => true,
   consumables: ({ material }) => material !== null && isConsumable(material.ticker),
-  other: ({ material }) => material === null || !isConsumable(material.ticker),
 };
 
 /** Up to two decimals, never rounded up. The nudge absorbs float error (0.29 * 100). */
@@ -99,18 +98,18 @@ export function InventoryDetailView({ storeId }: { storeId: string }) {
             options={[
               { id: 'all', label: 'ALL' },
               { id: 'consumables', label: 'CONS' },
-              { id: 'other', label: 'OTHER' },
             ]}
             activeFilters={new Set([filter])}
             onChange={setFilter}
           />
-          <FilterBar<'amount' | 'name'>
+          <FilterBar<'amount' | 'name' | 'category'>
             options={[
               { id: 'amount', label: `AMOUNT ${sort === 'least' ? '▲' : '▼'}` },
               { id: 'name', label: 'A–Z' },
+              { id: 'category', label: 'CAT' },
             ]}
-            activeFilters={new Set([sort === 'name' ? 'name' : 'amount'])}
-            onChange={(id) => setSort(id === 'name' ? 'name' : sort === 'most' ? 'least' : 'most')}
+            activeFilters={new Set([sort === 'most' || sort === 'least' ? 'amount' : sort])}
+            onChange={(id) => setSort(id !== 'amount' ? id : sort === 'most' ? 'least' : 'most')}
           />
         </div>
       </div>

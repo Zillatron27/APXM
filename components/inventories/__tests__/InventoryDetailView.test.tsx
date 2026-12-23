@@ -81,10 +81,11 @@ describe('InventoryDetailView', () => {
     tap('AMOUNT ▲');
     expect(tickers()).toEqual(['FE', 'RAT']);
 
+    tap('CAT');
+    expect(tickers()).toEqual(['RAT', 'FE']);
+
     tap('CONS');
     expect(tickers()).toEqual(['RAT']);
-    tap('OTHER');
-    expect(tickers()).toEqual(['FE']);
     tap('ALL');
     expect(tickers()).toHaveLength(2);
   });

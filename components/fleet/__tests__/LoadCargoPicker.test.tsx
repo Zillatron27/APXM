@@ -48,24 +48,39 @@ const button = (label: string) =>
   [...host.querySelectorAll('button')].find((b) => b.textContent?.startsWith(label))!;
 const inputs = () => [...host.querySelectorAll('input')];
 const rows = () => inputs().map((i) => i.getAttribute('aria-label'));
+// Spans inside buttons are the filter labels, not row tags.
 const sourceTags = () =>
-  [...host.querySelectorAll('span')].map((s) => s.textContent).filter((t) => t === 'INV' || t === 'WAR' || t === 'SHIP');
+  [...host.querySelectorAll('span:not(button span)')].map((s) => s.textContent).filter((t) => t === 'INV' || t === 'WAR' || t === 'SHIP');
 const tap = (label: string) => act(() => button(label).click());
 
 describe('LoadCargoPicker filters', () => {
-  it('orders the filters ALL, INV, WAR, CONS, OTHER', () => {
-    const labels = [...host.querySelectorAll('button')].slice(0, 5).map((b) => b.textContent);
-    expect(labels).toEqual(['ALL (5)', 'INV (2)', 'WAR (2)', 'CONS', 'OTHER']);
+  it('has the filters first, then the sorts', () => {
+    const labels = [...host.querySelectorAll('button')].slice(0, 6).map((b) => b.textContent);
+    expect(labels).toEqual(['ALL', 'INV', 'WAR', 'CONS', 'A–Z', 'CAT']);
   });
 
   it.each([
     ['INV', ['FIM amount from INV', 'RAT amount from INV']],
     ['WAR', ['ADE amount from WAR', 'RAT amount from WAR']],
     ['CONS', ['FIM amount from INV', 'RAT amount from INV', 'RAT amount from WAR']],
-    ['OTHER', ['ADE amount from WAR', 'SF amount from SHIP']],
   ])('%s shows only its own rows', (label, expected) => {
     tap(label);
     expect(rows()).toEqual(expected);
+  });
+
+  it('CAT groups by category, keeping a material\'s stores together', () => {
+    tap('CAT');
+    expect(rows()).toEqual([
+      'ADE amount from WAR',
+      'RAT amount from INV',
+      'RAT amount from WAR',
+      'FIM amount from INV',
+      'SF amount from SHIP',
+    ]);
+    tap('CONS');
+    expect(rows()).toHaveLength(3);
+    tap('A–Z');
+    expect(rows()[0]).toBe('FIM amount from INV');
   });
 
   it('tags the source only on a material listed twice or held by another ship', () => {
