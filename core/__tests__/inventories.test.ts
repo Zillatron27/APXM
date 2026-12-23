@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { fullestInventories, groupByPlace, listInventories, type InventoryRow } from '../inventories';
+import { findMaterial, fullestInventories, groupByPlace, listInventories, type InventoryRow } from '../inventories';
 import { calculateSiteBurn } from '../burn';
 import { clearAllEntityStores, useShipsStore, useSitesStore, useStorageStore } from '../../stores/entities';
 import { useWarehouseStore } from '../../stores/warehouses';
@@ -9,6 +9,7 @@ import {
   createTestShip,
   createTestSite,
   createTestStorage,
+  createStorageWithItems,
 } from '../../__tests__/fixtures/factories';
 
 const store = (id: string, addressableId: string, type: PrunApi.StoreType, weightLoad = 10) =>
@@ -108,6 +109,26 @@ describe('groupByPlace', () => {
       ['WAR-Promitor', undefined],
       ['SHP-AVI-0042', undefined],
     ]);
+  });
+});
+
+describe('findMaterial', () => {
+  const holding = (id: string, amount: number, shipment = false): PrunApi.Store => {
+    const made = createStorageWithItems(id, [{ ticker: 'RAT', name: 'Rations', amount }]);
+    const items = shipment ? made.items.map((i) => ({ ...i, type: 'SHIPMENT' as const })) : made.items;
+    return { ...made, id, items };
+  };
+  const row = (storeId: string) => ({ storeId }) as InventoryRow;
+  const both = { main: row('base'), warehouse: row('wh') };
+  const contractOnly = { main: row('hold') };
+
+  it('adds up free stock at each place, for an exact ticker in any case', () => {
+    useStorageStore.getState().setAll([holding('base', 20), holding('wh', 300), holding('hold', 9, true)]);
+    const match = findMaterial([both, contractOnly], ' rat ');
+    expect(match).toMatchObject({ ticker: 'RAT', total: 320 });
+    expect([...match!.amounts]).toEqual([[both, 320]]);
+    expect(findMaterial([both], 'RA')).toBeNull();
+    expect(findMaterial([both], '')).toBeNull();
   });
 });
 

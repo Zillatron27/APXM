@@ -121,10 +121,10 @@ export function deserializeStorage(serializedName: string | undefined): PrunApi.
 }
 
 // ---------------------------------------------------------------------------
-// Address comparison — used by atSameLocation
+// Address comparison — used by atSameLocation and the inventory sheet's ships
 // ---------------------------------------------------------------------------
 
-function getStoreAddress(store: PrunApi.Store): PrunApi.Address | undefined {
+export function getStoreAddress(store: PrunApi.Store): PrunApi.Address | undefined {
   switch (store.type) {
     case 'STORE': {
       const site = useSitesStore.getState().getById(store.addressableId);
@@ -153,7 +153,7 @@ function getStoreAddress(store: PrunApi.Store): PrunApi.Address | undefined {
   }
 }
 
-function isSameAddress(
+export function isSameAddress(
   a: PrunApi.Address | undefined,
   b: PrunApi.Address | undefined,
 ): boolean {

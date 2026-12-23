@@ -74,6 +74,18 @@ describe('LoadCargoPicker filters', () => {
     expect(sourceTags()).toEqual([]);
   });
 
+  it('can open on one store, naming the ship', () => {
+    act(() => root.unmount());
+    root = createRoot(host);
+    act(() =>
+      root.render(
+        <LoadCargoPicker shipId="ship-1" initialFilter="war" heading="Loading Dora" onClose={() => {}} />
+      )
+    );
+    expect(host.textContent).toContain('Loading Dora');
+    expect(rows()).toEqual(['ADE amount from WAR', 'RAT amount from WAR']);
+  });
+
   it('keeps an amount entered under one filter when switching to another', () => {
     tap('INV');
     act(() => button('+10').click());

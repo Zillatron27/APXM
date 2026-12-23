@@ -7,7 +7,7 @@ import { useMaterialsStore } from '../../stores/reference';
 import { isConsumable } from '../../lib/material-lookup';
 import type { LoadableMaterial, LoadPick } from '../../core/load-cargo';
 
-type CargoFilter = 'all' | 'inv' | 'war' | 'consumables' | 'other';
+export type CargoFilter = 'all' | 'inv' | 'war' | 'consumables' | 'other';
 
 const FILTER_MATCHES: Record<CargoFilter, (row: LoadableMaterial) => boolean> = {
   all: () => true,
@@ -31,7 +31,11 @@ const rowKey = (row: { ticker: string; sourceStoreId: string }) =>
 
 interface LoadCargoPickerProps {
   shipId: string;
-  /** Back to the ship detail body (the picker is a sub-mode of the sheet). */
+  /** Filter to start on; all stock by default. */
+  initialFilter?: CargoFilter;
+  /** Names the ship when the sheet's own title does not. */
+  heading?: string;
+  /** Back to the sheet's own body (the picker is a sub-mode of the sheet). */
   onClose: () => void;
 }
 
@@ -43,9 +47,14 @@ interface LoadCargoPickerProps {
  * material's own fit; the combined batch must also fit — the footer shows the
  * remaining hold space as amounts change and LOAD gates on it.
  */
-export function LoadCargoPicker({ shipId, onClose }: LoadCargoPickerProps) {
+export function LoadCargoPicker({
+  shipId,
+  initialFilter = 'all',
+  heading,
+  onClose,
+}: LoadCargoPickerProps) {
   const list = useLoadableMaterials(shipId);
-  const [filter, setFilter] = useState<CargoFilter>('all');
+  const [filter, setFilter] = useState<CargoFilter>(initialFilter);
   const [picks, setPicks] = useState<Record<string, LoadPick>>({});
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -147,6 +156,7 @@ export function LoadCargoPicker({ shipId, onClose }: LoadCargoPickerProps) {
           hold's free space, same bar idiom as the ship card. -m/p-4 counters
           the sheet's padding so the pinned strip spans edge to edge. */}
       <div className="sticky -top-4 z-10 -mx-4 space-y-1 border-b border-apxm-surface bg-apxm-bg px-4 pb-2 pt-4 -mt-4">
+        {heading && <p className="pb-1 text-sm text-apxm-text">{heading}</p>}
         <ProgressBar label="Weight" current={totals.weight} max={list.freeWeight} color="cargo" unit="t" />
         <ProgressBar label="Vol" current={totals.volume} max={list.freeVolume} color="cargo" unit="m³" />
       </div>
@@ -162,6 +172,11 @@ export function LoadCargoPicker({ shipId, onClose }: LoadCargoPickerProps) {
         activeFilters={new Set([filter])}
         onChange={setFilter}
       />
+      {visible.length === 0 && (
+        <p className="py-4 text-center text-sm text-apxm-muted">
+          Nothing to load under this filter
+        </p>
+      )}
       <div className="space-y-1">
         {visible.map((m) => {
           const chips = quickAmounts(m.maxUnits);

@@ -1,13 +1,22 @@
 import { useState } from 'react';
 import { listStoreContents, type ContentsSort, type StoreContentsLine } from '../../core/store-contents';
+import type { StoreFill } from '../../core/storage-fill';
 import { groupByPlace, type InventoryRow } from '../../core/inventories';
 import { useGameState } from '../../stores/gameState';
 import { useStorageStore } from '../../stores/entities/storage';
+import { LoadCargoPicker } from '../fleet/LoadCargoPicker';
+import type { ShipDetail } from '../views/hooks';
 import { isConsumable } from '../../lib/material-lookup';
 import { btnSegment, FilterBar, MaterialTile } from '../shared';
 import { STORE_LABELS } from './StoreBarButton';
 import { StorageAge } from './StorageAge';
+import { StoreShips } from './StoreShips';
 import { useInventories } from './useInventories';
+
+interface FillWarning {
+  text: string;
+  color: string;
+}
 
 type ContentsFilter = 'all' | 'consumables' | 'other';
 
@@ -32,80 +41,112 @@ export function InventoryDetailView({ storeId }: { storeId: string }) {
   const place = groupByPlace(rows).find(
     ({ main, warehouse }) => main.storeId === storeId || warehouse?.storeId === storeId
   );
+  const [loadingShip, setLoadingShip] = useState<ShipDetail | null>(null);
   const [sort, setSort] = useState<ContentsSort>('name');
   const [filter, setFilter] = useState<ContentsFilter>('all');
 
   if (!store) return <p className="text-sm text-apxm-muted">Inventory data unavailable.</p>;
 
+  // Same sub-mode the ship sheet uses, so Back returns here.
+  if (loadingShip) {
+    return (
+      <LoadCargoPicker
+        shipId={loadingShip.id}
+        heading={`Loading ${loadingShip.name}`}
+        initialFilter={store.type === 'STORE' ? 'inv' : 'war'}
+        onClose={() => setLoadingShip(null)}
+      />
+    );
+  }
+
   const lines = listStoreContents(store, sort);
   const visible = lines.filter(FILTER_MATCHES[filter]);
-  const fullInDays = fill?.fullInDays ?? null;
+  const warning = fill && fillWarning(fill);
 
   return (
     <div>
-      {place?.warehouse && (
-        <StoreSwitch stores={[place.main, place.warehouse]} activeStoreId={storeId} />
-      )}
-      <StorageAge />
-      <div className="space-y-1.5">
-        <LoadBar label="Weight" load={store.weightLoad} capacity={store.weightCapacity} unit="t" />
-        <LoadBar label="Volume" load={store.volumeLoad} capacity={store.volumeCapacity} unit="m³" />
+      {/* Pinned on all but very short screens, so scrolling a long list and
+          then filtering it can't move the controls either. */}
+      <div className="-mx-4 -mt-4 bg-apxm-bg px-4 pt-4 [@media(min-height:560px)]:sticky [@media(min-height:560px)]:-top-4 [@media(min-height:560px)]:z-10">
+        {place?.warehouse && (
+          <StoreSwitch stores={[place.main, place.warehouse]} activeStoreId={storeId} />
+        )}
+        <StorageAge />
+        <div className="space-y-1.5">
+          <LoadBar
+            label="Weight"
+            load={store.weightLoad}
+            capacity={store.weightCapacity}
+            unit="t"
+            warning={fill?.unit === 't' ? warning : undefined}
+          />
+          <LoadBar
+            label="Volume"
+            load={store.volumeLoad}
+            capacity={store.volumeCapacity}
+            unit="m³"
+            warning={fill?.unit === 'm³' ? warning : undefined}
+          />
+        </div>
+        <StoreShips
+          storeId={storeId}
+          canLoad={lines.some((line) => line.material && !line.isShipment)}
+          onLoad={setLoadingShip}
+        />
+        {/* What to show on the left, what order on the right. */}
+        <div className="flex justify-between pt-4">
+          <FilterBar<ContentsFilter>
+            options={[
+              { id: 'all', label: 'ALL' },
+              { id: 'consumables', label: 'CONS' },
+              { id: 'other', label: 'OTHER' },
+            ]}
+            activeFilters={new Set([filter])}
+            onChange={setFilter}
+          />
+          <FilterBar<'amount' | 'name'>
+            options={[
+              { id: 'amount', label: `AMOUNT ${sort === 'least' ? '▲' : '▼'}` },
+              { id: 'name', label: 'A–Z' },
+            ]}
+            activeFilters={new Set([sort === 'name' ? 'name' : 'amount'])}
+            onChange={(id) => setSort(id === 'name' ? 'name' : sort === 'most' ? 'least' : 'most')}
+          />
+        </div>
       </div>
-      {fill?.isFull && <p className="mt-2 font-mono text-xs text-status-critical">FULL</p>}
-      {fullInDays !== null && (
-        <p className="mt-2 font-mono text-xs text-status-warning">
-          FULL IN {fullInDays < 1 ? '<1' : Math.floor(fullInDays)}D
-        </p>
-      )}
 
-      {lines.length === 0 ? (
-        <p className="py-4 text-center text-sm text-apxm-muted">Empty</p>
+      {visible.length === 0 ? (
+        <p className="py-4 text-center text-sm text-apxm-muted">
+          {lines.length === 0 ? 'Empty' : 'No materials match the selected filter'}
+        </p>
       ) : (
-        <>
-          {/* What to show on the left, what order on the right. */}
-          <div className="mt-4 flex justify-between">
-            <FilterBar<ContentsFilter>
-              options={[
-                { id: 'all', label: 'ALL' },
-                { id: 'consumables', label: 'CONS' },
-                { id: 'other', label: 'OTHER' },
-              ]}
-              activeFilters={new Set([filter])}
-              onChange={setFilter}
-            />
-            <FilterBar<'amount' | 'name'>
-              options={[
-                { id: 'amount', label: `AMOUNT ${sort === 'least' ? '▲' : '▼'}` },
-                { id: 'name', label: 'A–Z' },
-              ]}
-              activeFilters={new Set([sort === 'name' ? 'name' : 'amount'])}
-              onChange={(id) => setSort(id === 'name' ? 'name' : sort === 'most' ? 'least' : 'most')}
-            />
-          </div>
-          <table className="w-full text-right font-mono text-xs tabular-nums text-apxm-text">
-            <thead className="text-[10px] text-apxm-text/70">
-              <tr>
-                <th scope="col" className="pb-1 text-left font-normal uppercase">Material</th>
-                <th scope="col" className="pb-1 font-normal uppercase">Amount</th>
-                <th scope="col" className="pb-1 font-normal">t</th>
-                <th scope="col" className="pb-1 font-normal">m³</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map((line) => (
-                <ContentsRow key={line.id} line={line} />
-              ))}
-            </tbody>
-          </table>
-          {visible.length === 0 && (
-            <p className="py-4 text-center text-sm text-apxm-muted">
-              No materials match the selected filter
-            </p>
-          )}
-        </>
+        <table className="w-full table-fixed text-right font-mono text-xs tabular-nums text-apxm-text">
+          <thead className="text-[10px] text-apxm-text/70">
+            <tr>
+              <th scope="col" className="w-[34%] pb-1 text-left font-normal uppercase">Material</th>
+              <th scope="col" className="pb-1 font-normal uppercase">Amount</th>
+              <th scope="col" className="pb-1 font-normal">t</th>
+              <th scope="col" className="pb-1 font-normal">m³</th>
+            </tr>
+          </thead>
+          <tbody>
+            {visible.map((line) => (
+              <ContentsRow key={line.id} line={line} />
+            ))}
+          </tbody>
+        </table>
       )}
     </div>
   );
+}
+
+function fillWarning({ isFull, fullInDays }: StoreFill): FillWarning | undefined {
+  if (isFull) return { text: 'FULL', color: 'text-status-critical' };
+  if (fullInDays === null) return undefined;
+  return {
+    text: `FULL IN ${fullInDays < 1 ? '<1' : Math.floor(fullInDays)}D`,
+    color: 'text-status-warning',
+  };
 }
 
 /** Flips the sheet between a base's own store and its warehouse. */
@@ -130,12 +171,23 @@ function StoreSwitch({ stores, activeStoreId }: { stores: InventoryRow[]; active
   );
 }
 
-function LoadBar({ label, load, capacity, unit }: { label: string; load: number; capacity: number; unit: string }) {
+interface LoadBarProps {
+  label: string;
+  load: number;
+  capacity: number;
+  unit: string;
+  warning?: FillWarning;
+}
+
+function LoadBar({ label, load, capacity, unit, warning }: LoadBarProps) {
   const percent = capacity > 0 ? Math.min((load / capacity) * 100, 100) : 0;
   return (
     <div className="font-mono text-xs">
       <div className="mb-1 flex justify-between">
-        <span className="text-apxm-text/70">{label}</span>
+        <span className="text-apxm-text/70">
+          {label}
+          {warning && <span className={`ml-2 ${warning.color}`}>{warning.text}</span>}
+        </span>
         <span className="tabular-nums text-apxm-text">
           {formatLoad(load)} / {formatLoad(capacity)} {unit}
         </span>
