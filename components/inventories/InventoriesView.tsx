@@ -7,6 +7,7 @@ import { InventoryRowItem } from './InventoryRowItem';
 import { NoInventories } from './InventoriesPanel';
 import { StorageAge } from './StorageAge';
 import { useInventories } from './useInventories';
+import { useFindShipsAtStore } from './useShipsAtStore';
 
 const FILTER_OPTIONS: { id: InventoryFilter; label: string }[] = [
   { id: 'all', label: 'ALL' },
@@ -19,6 +20,7 @@ const FILTER_OPTIONS: { id: InventoryFilter; label: string }[] = [
  */
 export function InventoriesView() {
   const rows = useInventories();
+  const findShipsAtStore = useFindShipsAtStore();
   const filters = useGameState((s) => s.inventoryFilters);
   const toggleFilter = useGameState((s) => s.toggleInventoryFilter);
   const [search, setSearch] = useState('');
@@ -76,6 +78,8 @@ export function InventoriesView() {
                 row={place.main}
                 warehouse={place.warehouse}
                 note={amount ? `${amount.toLocaleString()} ${material?.ticker}` : undefined}
+                // A ship's own row needs no marker for itself.
+                ships={place.main.shipId ? undefined : findShipsAtStore(place.main.storeId)}
                 boxed
               />
             );

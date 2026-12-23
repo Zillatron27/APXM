@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { InventoriesView } from '../InventoriesView';
 import { InventoryDetailView } from '../InventoryDetailView';
 import {
   clearAllEntityStores,
@@ -132,5 +133,25 @@ describe('ships in the contents sheet', () => {
     await act(async () => unloadDora().click());
     expect(host.textContent).toContain('Not available in APEX');
     expect(unloadDora().disabled).toBe(true);
+  });
+});
+
+describe('ship marker on the INV tab', () => {
+  const marker = () => host.querySelector('[aria-label^="Ships:"]');
+  const isFilled = () => marker()!.querySelector('svg')!.getAttribute('fill') !== 'none';
+
+  it('is filled for a docked ship, outlined for one only inbound, else absent', () => {
+    act(() => root.render(<InventoriesView />));
+    // The base only, not the docked ship's own row.
+    expect(host.querySelectorAll('[aria-label^="Ships:"]')).toHaveLength(1);
+    expect(marker()!.getAttribute('aria-label')).toBe('Ships: 1 docked, 1 inbound');
+    expect(isFilled()).toBe(true);
+
+    act(() => useShipsStore.getState().removeOne('docked'));
+    expect(marker()!.getAttribute('aria-label')).toBe('Ships: 1 inbound');
+    expect(isFilled()).toBe(false);
+
+    act(() => useShipsStore.getState().removeOne('coming'));
+    expect(marker()).toBeNull();
   });
 });

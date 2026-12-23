@@ -3,7 +3,7 @@ import type { BurnRate } from '../../core/burn';
 import { useSiteStaleness } from '../../hooks/useSiteStaleness';
 import { useSettingsStore } from '../../stores/settings';
 import { toggleFilterSelection } from '../../stores/gameState';
-import { FilterBar, type FilterOption } from '../shared';
+import { FilterBar, RocketIcon, type FilterOption } from '../shared';
 import { useSiteBurns } from './useSiteBurns';
 import { BurnRow } from './BurnRow';
 import {
@@ -97,24 +97,7 @@ export function BurnDetailView({ siteId }: BurnDetailViewProps) {
               inboundExcluded ? 'text-apxm-text/30' : 'text-apxm-text'
             }`}
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              width="18"
-              height="18"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden
-            >
-              <path d="M12 2c3 2.5 4 6 4 10v5H8v-5c0-4 1-7.5 4-10z" />
-              <path d="M8 12l-3 3v4h3" />
-              <path d="M16 12l3 3v4h-3" />
-              <circle cx="12" cy="9" r="1.5" />
-              <path d="M10 20v2M14 20v2" />
-            </svg>
+            <RocketIcon />
           </button>
         )}
       </div>

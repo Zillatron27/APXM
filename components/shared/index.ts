@@ -9,3 +9,4 @@ export { CapacityBar } from './CapacityBar';
 export { MaterialTile } from './MaterialTile';
 export { DataGate, type RequiredStore } from './DataGate';
 export { keycapClasses } from './keycap';
+export { RocketIcon } from './RocketIcon';

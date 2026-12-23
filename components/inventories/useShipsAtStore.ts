@@ -16,19 +16,27 @@ export interface ShipsAtStore {
 
 /** The player's ships at the place a store is in, or flying to it. */
 export function useShipsAtStore(storeId: string): ShipsAtStore {
-  const { ships } = useFleetDetails(ALL_SHIPS);
-  const store = useStorageStore((s) => s.entities.get(storeId));
-  const place = store && getStoreAddress(store);
+  return useFindShipsAtStore()(storeId);
+}
 
-  const here = ships.filter(({ id }) => {
-    const shipPlace =
-      getFlightByShipId(id)?.destination ?? useShipsStore.getState().getById(id)?.address;
-    return isSameAddress(shipPlace ?? undefined, place);
-  });
-  return {
-    docked: here.filter((ship) => ship.stationary),
-    inbound: here
-      .filter((ship) => !ship.stationary)
-      .sort((a, b) => (a.etaMs ?? Infinity) - (b.etaMs ?? Infinity)),
+/** The same lookup for a list of stores, assembling the fleet only once. */
+export function useFindShipsAtStore(): (storeId: string) => ShipsAtStore {
+  const { ships } = useFleetDetails(ALL_SHIPS);
+  const stores = useStorageStore((s) => s.entities);
+
+  return (storeId) => {
+    const store = stores.get(storeId);
+    const place = store && getStoreAddress(store);
+    const here = ships.filter(({ id }) => {
+      const shipPlace =
+        getFlightByShipId(id)?.destination ?? useShipsStore.getState().getById(id)?.address;
+      return isSameAddress(shipPlace ?? undefined, place);
+    });
+    return {
+      docked: here.filter((ship) => ship.stationary),
+      inbound: here
+        .filter((ship) => !ship.stationary)
+        .sort((a, b) => (a.etaMs ?? Infinity) - (b.etaMs ?? Infinity)),
+    };
   };
 }
