@@ -327,11 +327,14 @@ function buildBurnRate(
   inboundAmount: number,
   thresholds: BurnThresholds
 ): BurnRate {
-  // Net daily amount: positive = producing, negative = consuming
-  const dailyAmount = productionOutput - productionInput - workforceConsumption;
+  // Net daily amount: positive = producing, negative = consuming. Noise from a
+  // balanced chain becomes exactly 0, so days, urgency and need all agree that
+  // the material is not being consumed.
+  const net = productionOutput - productionInput - workforceConsumption;
+  const dailyAmount = Math.abs(net) < NET_RATE_EPSILON ? 0 : net;
 
   let daysRemaining: number;
-  if (dailyAmount >= 0 || Math.abs(dailyAmount) < NET_RATE_EPSILON) {
+  if (dailyAmount >= 0) {
     daysRemaining = Infinity;
   } else {
     daysRemaining =
