@@ -111,13 +111,13 @@ describe('InventoriesView', () => {
     });
   });
 
-  it("opens a base's warehouse from its own bar", () => {
+  it('opens the base store when the row also shows a warehouse', () => {
     render(<InventoriesView />);
     act(() => host.querySelector<HTMLElement>('[aria-label^="WAR 30%"]')!.click());
-    expect(useGameState.getState().detailView).toMatchObject({ storeId: 'WAR-Montem', storeType: 'WAR' });
+    expect(useGameState.getState().detailView).toMatchObject({ storeId: 'BS-Montem', storeType: 'BS' });
   });
 
-  it('opens the base store from its name', () => {
+  it('opens the contents of a base without a warehouse', () => {
     render(<InventoriesView />);
     act(() => [...host.querySelectorAll('button')].find((b) => b.textContent!.includes('Katoa'))!.click());
     expect(useGameState.getState().detailView).toEqual({

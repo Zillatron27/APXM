@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { listStoreContents, type ContentsSort, type StoreContentsLine } from '../../core/store-contents';
+import { groupByPlace, type InventoryRow } from '../../core/inventories';
+import { useGameState } from '../../stores/gameState';
 import { useStorageStore } from '../../stores/entities/storage';
 import { isConsumable } from '../../lib/material-lookup';
-import { FilterBar, MaterialTile } from '../shared';
+import { btnSegment, FilterBar, MaterialTile } from '../shared';
+import { STORE_LABELS } from './StoreBarButton';
 import { StorageAge } from './StorageAge';
 import { useInventories } from './useInventories';
 
@@ -24,7 +27,11 @@ function formatLoad(value: number): string {
 /** Contents sheet for a base, warehouse or exchange store: room used, then materials. */
 export function InventoryDetailView({ storeId }: { storeId: string }) {
   const store = useStorageStore((s) => s.entities.get(storeId));
-  const fill = useInventories().find((row) => row.storeId === storeId)?.fill;
+  const rows = useInventories();
+  const fill = rows.find((row) => row.storeId === storeId)?.fill;
+  const place = groupByPlace(rows).find(
+    ({ main, warehouse }) => main.storeId === storeId || warehouse?.storeId === storeId
+  );
   const [sort, setSort] = useState<ContentsSort>('name');
   const [filter, setFilter] = useState<ContentsFilter>('all');
 
@@ -36,6 +43,9 @@ export function InventoryDetailView({ storeId }: { storeId: string }) {
 
   return (
     <div>
+      {place?.warehouse && (
+        <StoreSwitch stores={[place.main, place.warehouse]} activeStoreId={storeId} />
+      )}
       <StorageAge />
       <div className="space-y-1.5">
         <LoadBar label="Weight" load={store.weightLoad} capacity={store.weightCapacity} unit="t" />
@@ -94,6 +104,28 @@ export function InventoryDetailView({ storeId }: { storeId: string }) {
           )}
         </>
       )}
+    </div>
+  );
+}
+
+/** Flips the sheet between a base's own store and its warehouse. */
+function StoreSwitch({ stores, activeStoreId }: { stores: InventoryRow[]; activeStoreId: string }) {
+  const setDetailView = useGameState((s) => s.setDetailView);
+  return (
+    <div className="mb-4 flex gap-2">
+      {stores.map(({ storeId, name, type }) => (
+        <button
+          key={storeId}
+          type="button"
+          aria-pressed={storeId === activeStoreId}
+          className={`flex-1 min-h-touch ${btnSegment(storeId === activeStoreId)}`}
+          onClick={() =>
+            setDetailView({ type: 'inventory', storeId, storeName: name, storeType: type })
+          }
+        >
+          {STORE_LABELS[type]}
+        </button>
+      ))}
     </div>
   );
 }

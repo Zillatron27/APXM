@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { InventoryDetailView } from '../InventoryDetailView';
+import { useGameState } from '../../../stores/gameState';
 import { useStorageStore } from '../../../stores/entities/storage';
 import { createStorageWithItems, createTestStorage } from '../../../__tests__/fixtures/factories';
 
@@ -13,7 +14,21 @@ vi.mock('../useInventories', () => ({
       storeId: 'base',
       type: 'BS',
       name: 'Katoa',
+      planet: 'p-katoa',
       fill: { ratio: 0.8, inboundRatio: 0, unit: 't', isFull: false, fullInDays: 2.4 },
+    },
+    {
+      storeId: 'wh',
+      type: 'WAR',
+      name: 'Katoa',
+      planet: 'p-katoa',
+      fill: { ratio: 0.1, inboundRatio: 0, unit: 't', isFull: false, fullInDays: null },
+    },
+    {
+      storeId: 'cx',
+      type: 'CX',
+      name: 'ANT',
+      fill: { ratio: 0.1, inboundRatio: 0, unit: 't', isFull: false, fullInDays: null },
     },
   ],
 }));
@@ -72,6 +87,28 @@ describe('InventoryDetailView', () => {
     expect(tickers()).toEqual(['FE']);
     tap('ALL');
     expect(tickers()).toHaveLength(2);
+  });
+
+  it('switches between a base and its warehouse, and only there', () => {
+    useStorageStore
+      .getState()
+      .setAll(['base', 'wh', 'cx'].map((id) => createTestStorage({ id })));
+    const pressed = () => host.querySelector('[aria-pressed="true"]')?.textContent;
+
+    act(() => root.render(<InventoryDetailView storeId="base" />));
+    expect(pressed()).toBe('INV');
+    tap('WAR');
+    expect(useGameState.getState().detailView).toEqual({
+      type: 'inventory',
+      storeId: 'wh',
+      storeName: 'Katoa',
+      storeType: 'WAR',
+    });
+    act(() => root.render(<InventoryDetailView storeId="wh" />));
+    expect(pressed()).toBe('WAR');
+
+    act(() => root.render(<InventoryDetailView storeId="cx" />));
+    expect(pressed()).toBeUndefined();
   });
 
   it('says so when the store is empty or gone', () => {

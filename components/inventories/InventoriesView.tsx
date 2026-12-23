@@ -2,7 +2,6 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { groupByPlace, INVENTORY_TYPES } from '../../core/inventories';
 import { FilterBar } from '../shared';
 import { useGameState, type InventoryFilter } from '../../stores/gameState';
-import { BaseInventoryCard } from './BaseInventoryCard';
 import { InventoryRowItem } from './InventoryRowItem';
 import { NoInventories } from './InventoriesPanel';
 import { StorageAge } from './StorageAge';
@@ -55,13 +54,9 @@ export function InventoriesView() {
         <p className="py-4 text-center text-sm text-apxm-muted">No inventories match</p>
       ) : (
         <div className="space-y-1">
-          {visible.map(({ main, warehouse }) =>
-            main.type === 'BS' ? (
-              <BaseInventoryCard key={main.storeId} base={main} warehouse={warehouse} />
-            ) : (
-              <InventoryRowItem key={main.storeId} row={main} boxed />
-            )
-          )}
+          {visible.map(({ main, warehouse }) => (
+            <InventoryRowItem key={main.storeId} row={main} warehouse={warehouse} boxed />
+          ))}
         </div>
       )}
     </div>
