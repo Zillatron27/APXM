@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { InventoryDetailView } from '../InventoryDetailView';
@@ -19,6 +19,9 @@ import {
   createTestStorage,
 } from '../../../__tests__/fixtures/factories';
 
+const runShipUnload = vi.hoisted(() => vi.fn());
+vi.mock('../../../lib/ship-actions', () => ({ runShipUnload, runShipLoadCargo: vi.fn() }));
+
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const here = createAddress({ planetName: 'Bober' });
@@ -37,7 +40,7 @@ beforeEach(() => {
     createTestStorage({ id: 'hold', addressableId: 'docked', type: 'SHIP_STORE', weightLoad: 0, volumeLoad: 0 }),
   ]);
   useShipsStore.getState().setAll([
-    createTestShip({ id: 'docked', name: 'Dora', address: here, flightId: null, idShipStore: 'hold' }),
+    createTestShip({ id: 'docked', name: 'Dora', registration: 'AVI-001', address: here, flightId: null, idShipStore: 'hold' }),
     createTestShip({ id: 'coming', name: 'Inga', address: null, flightId: 'f-in' }),
     // Left this planet for another: neither docked here nor inbound.
     createTestShip({ id: 'gone', name: 'Gerd', address: here, flightId: 'f-out' }),
@@ -48,7 +51,10 @@ beforeEach(() => {
     createTestFlight({ id: 'f-in', shipId: 'coming', destination: here, arrival }),
     createTestFlight({ id: 'f-out', shipId: 'gone', destination: elsewhere, arrival }),
   ]);
-  useMaterialsStore.getState().clear();
+  useMaterialsStore
+    .getState()
+    .setAll([{ ticker: 'RAT', name: 'rations', category: '', weight: 0.21, volume: 0.1 }]);
+  runShipUnload.mockReset();
   host = document.createElement('div');
   document.body.appendChild(host);
   root = createRoot(host);
@@ -84,5 +90,47 @@ describe('ships in the contents sheet', () => {
     expect(button('SHIPS')).toBeUndefined();
     act(() => button('Back')!.click());
     expect(button('SHIPS')).toBeDefined();
+  });
+
+  const unloadDora = () => host.querySelector<HTMLButtonElement>('[aria-label="Unload Dora"]')!;
+  const fillHold = () =>
+    act(() =>
+      useStorageStore.getState().setOne(
+        createTestStorage({
+          id: 'hold',
+          addressableId: 'docked',
+          type: 'SHIP_STORE',
+          weightLoad: 250,
+          weightCapacity: 500,
+          volumeLoad: 10,
+          volumeCapacity: 500,
+        })
+      )
+    );
+
+  it('unloads a docked ship, but not an empty one', async () => {
+    act(() => button('SHIPS')!.click());
+    expect(host.textContent).toContain('Hold empty');
+    expect(unloadDora().disabled).toBe(true);
+
+    fillHold();
+    expect(host.textContent).toContain('Hold 50% full');
+    runShipUnload.mockResolvedValue({ ok: true });
+    await act(async () => unloadDora().click());
+    expect(runShipUnload).toHaveBeenCalledExactlyOnceWith('AVI-001');
+  });
+
+  it('shows why an unload failed, and stops offering one APEX refused', async () => {
+    act(() => button('SHIPS')!.click());
+    fillHold();
+    runShipUnload.mockResolvedValueOnce({ ok: false, error: 'No space' });
+    await act(async () => unloadDora().click());
+    expect(host.textContent).toContain('No space');
+    expect(unloadDora().disabled).toBe(false);
+
+    runShipUnload.mockResolvedValueOnce({ ok: false, disabledInApex: true, error: 'Not available in APEX' });
+    await act(async () => unloadDora().click());
+    expect(host.textContent).toContain('Not available in APEX');
+    expect(unloadDora().disabled).toBe(true);
   });
 });
