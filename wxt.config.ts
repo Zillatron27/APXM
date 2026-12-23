@@ -2,6 +2,8 @@ import { defineConfig } from 'wxt';
 
 export default defineConfig({
   modules: ['@wxt-dev/module-react'],
+  // WXT zips gitignored files too; CLAUDE.md is kept in a private repo.
+  zip: { excludeSources: ['CLAUDE.md'] },
   manifest: {
     name: 'APXM',
     description: 'A mobile browser extension for Prosperous Universe',
