@@ -27,7 +27,9 @@ function AlertsBell() {
         alertsViewOpen ? 'Close notifications' : `Open notifications, ${ownUnread} unread`
       }
       aria-pressed={alertsViewOpen}
-      className={`relative min-h-touch min-w-touch flex items-center justify-center ${
+      // Off-centre in its tap area, so it sits as close to the cog as the cog
+      // does to SHOW APEX.
+      className={`relative -mr-1 pl-4 min-h-touch min-w-touch flex items-center justify-center ${
         alertsViewOpen ? 'text-prun-yellow' : 'text-apxm-muted hover:text-apxm-text'
       }`}
     >
@@ -49,7 +51,7 @@ function AlertsBell() {
       {ownUnread > 0 && (
         <span
           aria-hidden
-          className="absolute top-1.5 right-1 min-w-[16px] h-4 px-1 flex items-center justify-center font-mono text-[10px] font-semibold leading-none bg-prun-yellow text-black"
+          className="absolute top-1.5 -right-1 min-w-[16px] h-4 px-1 flex items-center justify-center font-mono text-[10px] font-semibold leading-none bg-prun-yellow text-black"
         >
           {formatUnreadBadge(ownUnread)}
         </span>
