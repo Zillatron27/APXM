@@ -2,7 +2,12 @@
 // combined-batch validation. Fixtures mirror core/__tests__/refuel.test.ts.
 
 import { describe, it, expect, beforeEach } from 'vitest';
-import { listLoadableMaterials, validateLoadPicks } from '../load-cargo';
+import {
+  listLoadableMaterials,
+  listMovableMaterials,
+  validatePicks,
+  type LoadPick,
+} from '../load-cargo';
 import type { MaterialInfo } from '../../stores/reference';
 import { useSitesStore, useShipsStore } from '../../stores/entities';
 import { useWarehouseStore } from '../../stores/warehouses';
@@ -20,6 +25,8 @@ const MATERIALS: Record<string, MaterialInfo> = {
   RAT: { ticker: 'RAT', name: 'basicRations', category: 'foods', weight: 0.2, volume: 1 },
 };
 const getMaterial = (t: string) => MATERIALS[t];
+const validateLoadPicks = (picks: LoadPick[], ship: PrunApi.Ship, stores: PrunApi.Store[]) =>
+  validatePicks(picks, listLoadableMaterials(ship, stores, getMaterial), getMaterial);
 
 function item(ticker: string, amount: number, type = 'INVENTORY'): PrunApi.StoreItem {
   return {
@@ -219,7 +226,6 @@ describe('validateLoadPicks', () => {
       ],
       ship,
       [hold, base, warehouse],
-      getMaterial
     );
     expect(result).toMatchObject({
       ok: true,
@@ -239,9 +245,8 @@ describe('validateLoadPicks', () => {
       ],
       ship,
       [hold, base, warehouse],
-      getMaterial
     );
-    expect(result).toMatchObject({ ok: false, reason: 'Selection exceeds the hold capacity' });
+    expect(result).toMatchObject({ ok: false, reason: 'Selection exceeds the capacity left' });
   });
 
   it('accepts a fitting batch and resolves names + sources', () => {
@@ -259,7 +264,6 @@ describe('validateLoadPicks', () => {
       ],
       ship,
       [hold, base],
-      getMaterial
     );
     expect(result.ok).toBe(true);
     if (result.ok) {
@@ -286,9 +290,8 @@ describe('validateLoadPicks', () => {
       ],
       ship,
       [hold, base],
-      getMaterial
     );
-    expect(result).toMatchObject({ ok: false, reason: 'Selection exceeds the hold capacity' });
+    expect(result).toMatchObject({ ok: false, reason: 'Selection exceeds the capacity left' });
   });
 
   it('refuses when a picked material is no longer available (no substitution)', () => {
@@ -303,7 +306,6 @@ describe('validateLoadPicks', () => {
       [{ ticker: 'FE', sourceStoreId: 'store-base', amount: 5 }],
       ship,
       [hold, base],
-      getMaterial
     );
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.reason).toContain('FE');
@@ -321,9 +323,35 @@ describe('validateLoadPicks', () => {
       [{ ticker: 'RAT', sourceStoreId: 'store-base', amount: 80 }],
       ship,
       [hold, base],
-      getMaterial
     );
     expect(result.ok).toBe(true);
     if (result.ok) expect(result.picks[0].amount).toBe(25);
+  });
+});
+
+describe('listMovableMaterials', () => {
+  it('lists what one store can send the other, either way, capped to its free space', () => {
+    const { base, warehouse } = seedBaseAndWarehouse(50, 500);
+    const tight = { ...warehouse, weightLoad: 0, weightCapacity: 1000, volumeLoad: 0, volumeCapacity: 30 };
+    const toWarehouse = listMovableMaterials(base.id, tight.id, [base, tight], getMaterial);
+    expect(toWarehouse).toMatchObject({
+      available: true,
+      materials: [{ ticker: 'RAT', source: 'INV', stock: 50, maxUnits: 30 }],
+    });
+    const roomy = { ...base, weightLoad: 0, weightCapacity: 1000, volumeLoad: 0, volumeCapacity: 1000 };
+    expect(listMovableMaterials(tight.id, roomy.id, [roomy, tight], getMaterial)).toMatchObject({
+      available: true,
+      materials: [{ ticker: 'RAT', source: 'WAR', stock: 500, maxUnits: 500 }],
+    });
+  });
+
+  it('refuses stores that are not at the same place', () => {
+    const { base, warehouse } = seedBaseAndWarehouse(50, 500);
+    useWarehouseStore.getState().setWarehouses([
+      { warehouseId: 'wh-1', name: 'Warehouse', storeId: 'ws-1', systemNaturalId: 'MORIA', stationNaturalId: null, planetNaturalId: 'ELSEWHERE' },
+    ]);
+    expect(
+      listMovableMaterials(base.id, warehouse.id, [base, warehouse], getMaterial).available
+    ).toBe(false);
   });
 });

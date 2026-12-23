@@ -16,6 +16,7 @@ import {
   runShipUnload,
   runShipRefuel,
   runShipLoadCargo,
+  runStoreMove,
   findShipUnloadButton,
 } from '../ship-actions';
 import { runContractAction } from '../contract-actions';
@@ -541,6 +542,7 @@ function installLoadFixture(opts: {
   records: TransferRecord[];
   failOn?: string;
   bumpHoldOnCommit?: boolean;
+  onCommit?: (material: string, amount: number) => void;
 }): void {
   vi.mocked(openMobileBuffer).mockImplementation(async (command: string) => {
     document.body.innerHTML = '';
@@ -595,6 +597,7 @@ function installLoadFixture(opts: {
           opts.records.push({ source, material: chosenMaterial, amount: input.value });
           modal.remove();
           amount.remove();
+          opts.onCommit?.(chosenMaterial, Number(input.value));
           if (opts.bumpHoldOnCommit !== false) {
             const hold = useStorageStore.getState().getById(opts.holdId);
             if (hold) {
@@ -625,7 +628,7 @@ describe('runShipLoadCargo', () => {
       { ticker: 'DW', sourceStoreId: 'store-b', amount: 200 },
     ]);
 
-    expect(result).toEqual({ ok: true, loaded: ['RAT', 'DW'] });
+    expect(result).toEqual({ ok: true, transferred: ['RAT', 'DW'] });
     expect(records).toEqual([
       { source: 'store-a', material: 'Basic Rations', amount: '100' },
       { source: 'store-b', material: 'Drinking Water', amount: '200' },
@@ -652,7 +655,7 @@ describe('runShipLoadCargo', () => {
       { ticker: 'RAT', sourceStoreId: 'store-b', amount: 200 },
     ]);
 
-    expect(result).toEqual({ ok: true, loaded: ['RAT (INV)', 'RAT (WAR)'] });
+    expect(result).toEqual({ ok: true, transferred: ['RAT (INV)', 'RAT (WAR)'] });
     expect(records).toEqual([
       { source: 'store-a', material: 'Basic Rations', amount: '100' },
       { source: 'store-b', material: 'Basic Rations', amount: '200' },
@@ -676,7 +679,7 @@ describe('runShipLoadCargo', () => {
 
       expect(result.ok).toBe(false);
       if (!result.ok) {
-        expect(result.loaded).toEqual(['RAT']);
+        expect(result.transferred).toEqual(['RAT']);
         expect(result.error).toContain('DW');
       }
       // Only RAT transferred; both buffers still restored.
@@ -718,5 +721,77 @@ describe('runShipLoadCargo', () => {
 
     expect(concurrent).toEqual({ ok: false, error: 'Another action is already running' });
     expect((await batch).ok).toBe(true);
+  });
+});
+
+describe('runStoreMove', () => {
+  function seedMoveWorld() {
+    seedLoadWorld();
+    useWarehouseStore.getState().setWarehouses([
+      { warehouseId: 'wh-1', name: 'Warehouse', storeId: 'store-w', systemNaturalId: 'MORIA', stationNaturalId: null, planetNaturalId: 'MONTEM' },
+    ]);
+    useStorageStore.getState().setOne(
+      createTestStorage({
+        id: 'store-w',
+        addressableId: 'wh-1',
+        type: 'WAREHOUSE_STORE',
+        weightLoad: 100,
+        weightCapacity: 1000,
+        volumeLoad: 100,
+        volumeCapacity: 1000,
+        items: [fuelItem('RAT', 5)],
+      })
+    );
+  }
+  const move = () =>
+    runStoreMove('store-a', 'store-w', [{ ticker: 'RAT', sourceStoreId: 'store-a', amount: 100 }]);
+
+  it('moves to the warehouse, confirmed by its stock even if its volume fell', async () => {
+    seedMoveWorld();
+    const records: TransferRecord[] = [];
+    installLoadFixture({
+      holdId: 'store-w',
+      records,
+      bumpHoldOnCommit: false,
+      onCommit: (_material, amount) => {
+        const store = useStorageStore.getState().getById('store-w')!;
+        useStorageStore
+          .getState()
+          .setOne({ ...store, volumeLoad: 50, items: [fuelItem('RAT', 5 + amount)] });
+      },
+    });
+
+    expect(await move()).toEqual({ ok: true, transferred: ['RAT'] });
+    expect(records).toEqual([{ source: 'store-a', material: 'Basic Rations', amount: '100' }]);
+    expect(closeMobileBuffer).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not take a change in volume alone as proof', async () => {
+    seedMoveWorld();
+    installLoadFixture({ holdId: 'store-w', records: [] }); // raises volume, not stock
+    vi.useFakeTimers();
+    try {
+      const pending = move();
+      await vi.advanceTimersByTimeAsync(30000);
+      expect(await pending).toMatchObject({
+        ok: false,
+        error: expect.stringContaining('not confirmed'),
+        transferred: ['RAT'],
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('commits nothing when APEX does not offer the store as a target', async () => {
+    seedMoveWorld();
+    const records: TransferRecord[] = [];
+    installLoadFixture({ holdId: 'some-other-store', records });
+    expect(await move()).toEqual({
+      ok: false,
+      error: 'RAT: Target store could not be identified in APEX',
+      transferred: [],
+    });
+    expect(records).toEqual([]);
   });
 });

@@ -12,8 +12,15 @@ import { clickElement, waitUntil } from './act/_compat';
 import { acquireActionLock, releaseActionLock } from './act/action-lock';
 import { isApexButtonDisabled } from './act/apex-button';
 import { runTransfer } from './act/transfer-modal';
-import { planRefuel, FUEL_TICKER, type FuelTank } from '../core/refuel';
-import { validateLoadPicks, type LoadPick, type ValidatedPick } from '../core/load-cargo';
+import { planRefuel, stockOf, FUEL_TICKER, type FuelTank } from '../core/refuel';
+import {
+  listLoadableMaterials,
+  listMovableMaterials,
+  validatePicks,
+  type LoadableList,
+  type LoadPick,
+  type ValidatedPick,
+} from '../core/load-cargo';
 import { useSettingsStore } from '../stores/settings';
 import { useGameState } from '../stores/gameState';
 import { useShipsStore, useStorageStore } from '../stores/entities';
@@ -146,44 +153,95 @@ export async function runShipRefuel(shipId: string, tank: FuelTank): Promise<Shi
   }
 }
 
-export type LoadCargoResult =
-  /** Tickers, with the source added where one was loaded from two stores. */
-  | { ok: true; loaded: string[] }
+export type TransferBatchResult =
+  /** Tickers, with the source added where one was taken from two stores. */
+  | { ok: true; transferred: string[] }
   | {
       ok: false;
       error: string;
       /** Tickers that DID transfer before the batch stopped — a mid-run
        *  failure never rolls back, so the user must see what landed. */
-      loaded: string[];
+      transferred: string[];
     };
 
+const getMaterial = (ticker: string) => useMaterialsStore.getState().getById(ticker);
+const getStore = (storeId: string) => useStorageStore.getState().getById(storeId);
+
+/** Loads the picked materials into a ship's hold. The LOAD tap is the commit. */
+export function runShipLoadCargo(shipId: string, picks: LoadPick[]): Promise<TransferBatchResult> {
+  return runTransferBatch(picks, () => {
+    const ship = useShipsStore.getState().getById(shipId);
+    if (!ship) return null;
+    const holdId = ship.idShipStore;
+    const before = getStore(holdId)?.volumeLoad ?? 0;
+    return {
+      targetStoreId: holdId,
+      list: listLoadableMaterials(ship, useStorageStore.getState().getAll(), getMaterial),
+      hasLanded: () => (getStore(holdId)?.volumeLoad ?? 0) > before,
+    };
+  });
+}
+
 /**
- * Batch cargo load: for each source store the user picked from (validated at
- * act time), open its INV buffer once and run one transfer
- * wizard per material into the ship's cargo hold. Stops on the first failure
- * — no ploughing on — and reports what already transferred. One lock for the
- * whole batch; the user's LOAD tap is the commit for all of it.
+ * Moves the picked materials between a base and its warehouse. The MOVE tap is
+ * the commit. Checked by each material's stock, not the store's volume: a
+ * base's volume also changes as it produces and consumes.
  */
-export async function runShipLoadCargo(
-  shipId: string,
+export function runStoreMove(
+  sourceStoreId: string,
+  targetStoreId: string,
   picks: LoadPick[]
-): Promise<LoadCargoResult> {
+): Promise<TransferBatchResult> {
+  return runTransferBatch(picks, () => {
+    const tickers = picks.filter((pick) => pick.amount > 0).map((pick) => pick.ticker);
+    const stockAtTarget = (ticker: string) => {
+      const target = getStore(targetStoreId);
+      return target ? stockOf(target, ticker) : 0;
+    };
+    const before = new Map(tickers.map((ticker) => [ticker, stockAtTarget(ticker)]));
+    return {
+      targetStoreId,
+      list: listMovableMaterials(
+        sourceStoreId,
+        targetStoreId,
+        useStorageStore.getState().getAll(),
+        getMaterial
+      ),
+      hasLanded: () => tickers.every((ticker) => stockAtTarget(ticker) > before.get(ticker)!),
+    };
+  });
+}
+
+interface TransferPlan {
+  targetStoreId: string;
+  /** What can be transferred now; the picks are checked against it. */
+  list: LoadableList;
+  /** Commits are silent, so the game's storage updates are the only proof. */
+  hasLanded: () => boolean;
+}
+
+/**
+ * For each source store the user picked from, opens its INV buffer once and
+ * runs one transfer wizard per material into the target store. Stops on the
+ * first failure — no ploughing on — and reports what already transferred. One
+ * lock for the whole batch; the user's one tap is the commit for all of it.
+ *
+ * @param getPlan - Called once the lock is held, so it reads live data
+ */
+async function runTransferBatch(
+  picks: LoadPick[],
+  getPlan: () => TransferPlan | null
+): Promise<TransferBatchResult> {
   if (!acquireActionLock()) {
-    return { ok: false, error: 'Another action is already running', loaded: [] };
+    return { ok: false, error: 'Another action is already running', transferred: [] };
   }
-  const loaded: string[] = [];
+  const transferred: string[] = [];
   try {
     setupActGlobals();
-    const ship = useShipsStore.getState().getById(shipId);
-    if (!ship) return { ok: false, error: 'Ship data unavailable', loaded };
-    const getMaterial = (ticker: string) => useMaterialsStore.getState().getById(ticker);
-    const validated = validateLoadPicks(
-      picks,
-      ship,
-      useStorageStore.getState().getAll(),
-      getMaterial
-    );
-    if (!validated.ok) return { ok: false, error: validated.reason, loaded };
+    const plan = getPlan();
+    if (!plan) return { ok: false, error: 'Ship data unavailable', transferred };
+    const validated = validatePicks(picks, plan.list, getMaterial);
+    if (!validated.ok) return { ok: false, error: validated.reason, transferred };
 
     const describePick = (pick: ValidatedPick) =>
       validated.picks.filter((p) => p.ticker === pick.ticker).length > 1
@@ -197,8 +255,6 @@ export async function runShipLoadCargo(
       bySource.set(pick.sourceStoreId, group);
     }
 
-    const before = useStorageStore.getState().getById(ship.idShipStore)?.volumeLoad ?? 0;
-
     for (const [sourceStoreId, group] of bySource) {
       const opened = await openMobileBuffer(`INV ${sourceStoreId}`, () =>
         document
@@ -207,40 +263,35 @@ export async function runShipLoadCargo(
       );
       const anchor = document.getElementById('container');
       if (!opened || !anchor) {
-        return { ok: false, error: 'Failed to open the source store buffer', loaded };
+        return { ok: false, error: 'Failed to open the source store buffer', transferred };
       }
       try {
         for (const pick of group) {
           const result = await runTransfer(anchor, {
             ticker: pick.ticker,
-            targetStoreId: ship.idShipStore,
+            targetStoreId: plan.targetStoreId,
             amount: pick.amount,
           });
           if (!result.ok) {
-            return { ok: false, error: `${describePick(pick)}: ${result.error}`, loaded };
+            return { ok: false, error: `${describePick(pick)}: ${result.error}`, transferred };
           }
-          loaded.push(describePick(pick));
+          transferred.push(describePick(pick));
         }
       } finally {
         await closeMobileBuffer();
       }
     }
 
-    // Silent commits — the hold's WS volume delta is the ground truth.
     try {
-      await waitUntil(
-        () => (useStorageStore.getState().getById(ship.idShipStore)?.volumeLoad ?? 0) > before,
-        250,
-        15000
-      );
+      await waitUntil(plan.hasLanded, 250, 15000);
     } catch {
       return {
         ok: false,
-        error: 'Transfers sent but not confirmed by the game — check the hold in APEX',
-        loaded,
+        error: 'Transfers sent but not confirmed by the game — check the stock in APEX',
+        transferred,
       };
     }
-    return { ok: true, loaded };
+    return { ok: true, transferred };
   } finally {
     releaseActionLock();
   }

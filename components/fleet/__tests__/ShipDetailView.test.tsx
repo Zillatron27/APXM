@@ -25,7 +25,7 @@ import type { PrunApi } from '../../../types/prun-api';
 vi.mock('../../../lib/ship-actions', () => ({
   runShipUnload: vi.fn(async () => ({ ok: true })),
   runShipRefuel: vi.fn(async () => ({ ok: true })),
-  runShipLoadCargo: vi.fn(async () => ({ ok: true, loaded: ['RAT'] })),
+  runShipLoadCargo: vi.fn(async () => ({ ok: true, transferred: ['RAT'] })),
 }));
 
 // Client-rendered (createRoot + act), NOT renderToString: zustand v4 pins
@@ -263,7 +263,7 @@ describe('ShipDetailView load-cargo gating and picker', () => {
     );
     act(() => maxBtn!.click());
     const loadSelected = Array.from(container.querySelectorAll('button')).find((b) =>
-      /load selected/i.test(b.textContent ?? '')
+      /load 1 selected/i.test(b.textContent ?? '')
     );
     expect(loadSelected?.disabled).toBe(false);
   });
