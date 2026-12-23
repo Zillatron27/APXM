@@ -8,8 +8,8 @@ beforeEach(() => {
 describe('warehouse store', () => {
   it('finds a warehouse by stationNaturalId (CX code)', () => {
     useWarehouseStore.getState().setWarehouses([
-      { warehouseId: 'w1', storeId: 's1', systemNaturalId: 'CI', stationNaturalId: 'CI1', planetNaturalId: null },
-      { warehouseId: 'w2', storeId: 's2', systemNaturalId: 'NC', stationNaturalId: 'NC1', planetNaturalId: null },
+      { warehouseId: 'w1', name: 'Warehouse', storeId: 's1', systemNaturalId: 'CI', stationNaturalId: 'CI1', planetNaturalId: null },
+      { warehouseId: 'w2', name: 'Warehouse', storeId: 's2', systemNaturalId: 'NC', stationNaturalId: 'NC1', planetNaturalId: null },
     ]);
 
     expect(useWarehouseStore.getState().getByEntityNaturalId('CI1')?.storeId).toBe('s1');
@@ -18,7 +18,7 @@ describe('warehouse store', () => {
 
   it('falls back to systemNaturalId when stationNaturalId is null', () => {
     useWarehouseStore.getState().setWarehouses([
-      { warehouseId: 'w3', storeId: 's3', systemNaturalId: 'IC', stationNaturalId: null, planetNaturalId: null },
+      { warehouseId: 'w3', name: 'Warehouse', storeId: 's3', systemNaturalId: 'IC', stationNaturalId: null, planetNaturalId: null },
     ]);
 
     expect(useWarehouseStore.getState().getByEntityNaturalId('IC')?.storeId).toBe('s3');
@@ -30,8 +30,8 @@ describe('warehouse store', () => {
 
   it('getBySystem finds a warehouse by systemNaturalId', () => {
     useWarehouseStore.getState().setWarehouses([
-      { warehouseId: 'w1', storeId: 's1', systemNaturalId: 'CI', stationNaturalId: 'CI1', planetNaturalId: null },
-      { warehouseId: 'w2', storeId: 's2', systemNaturalId: 'NC', stationNaturalId: 'NC1', planetNaturalId: null },
+      { warehouseId: 'w1', name: 'Warehouse', storeId: 's1', systemNaturalId: 'CI', stationNaturalId: 'CI1', planetNaturalId: null },
+      { warehouseId: 'w2', name: 'Warehouse', storeId: 's2', systemNaturalId: 'NC', stationNaturalId: 'NC1', planetNaturalId: null },
     ]);
 
     expect(useWarehouseStore.getState().getBySystem('NC')?.warehouseId).toBe('w2');
@@ -43,8 +43,8 @@ describe('warehouse store', () => {
     // list lookup would return it. The contract is station-before-system,
     // because an exchange code is a station naturalId.
     useWarehouseStore.getState().setWarehouses([
-      { warehouseId: 'wB', storeId: 'sB', systemNaturalId: 'X', stationNaturalId: null, planetNaturalId: null },
-      { warehouseId: 'wA', storeId: 'sA', systemNaturalId: 'OTHER', stationNaturalId: 'X', planetNaturalId: null },
+      { warehouseId: 'wB', name: 'Warehouse', storeId: 'sB', systemNaturalId: 'X', stationNaturalId: null, planetNaturalId: null },
+      { warehouseId: 'wA', name: 'Warehouse', storeId: 'sA', systemNaturalId: 'OTHER', stationNaturalId: 'X', planetNaturalId: null },
     ]);
 
     expect(useWarehouseStore.getState().getByEntityNaturalId('X')?.warehouseId).toBe('wA');
@@ -52,8 +52,8 @@ describe('warehouse store', () => {
 
   it('addWarehouse replaces an existing entry with the same warehouseId', () => {
     const store = useWarehouseStore.getState();
-    store.addWarehouse({ warehouseId: 'w1', storeId: 's1', systemNaturalId: 'CI', stationNaturalId: 'CI1', planetNaturalId: null });
-    store.addWarehouse({ warehouseId: 'w1', storeId: 's9', systemNaturalId: 'CI', stationNaturalId: 'CI1', planetNaturalId: null });
+    store.addWarehouse({ warehouseId: 'w1', name: 'Warehouse', storeId: 's1', systemNaturalId: 'CI', stationNaturalId: 'CI1', planetNaturalId: null });
+    store.addWarehouse({ warehouseId: 'w1', name: 'Warehouse', storeId: 's9', systemNaturalId: 'CI', stationNaturalId: 'CI1', planetNaturalId: null });
 
     expect(useWarehouseStore.getState().warehouses).toHaveLength(1);
     expect(useWarehouseStore.getState().getByEntityNaturalId('CI1')?.storeId).toBe('s9');
@@ -62,7 +62,7 @@ describe('warehouse store', () => {
   it('removeWarehouse drops the entry', () => {
     const store = useWarehouseStore.getState();
     store.setWarehouses([
-      { warehouseId: 'w1', storeId: 's1', systemNaturalId: 'CI', stationNaturalId: 'CI1', planetNaturalId: null },
+      { warehouseId: 'w1', name: 'Warehouse', storeId: 's1', systemNaturalId: 'CI', stationNaturalId: 'CI1', planetNaturalId: null },
     ]);
     store.removeWarehouse('w1');
 
@@ -71,8 +71,8 @@ describe('warehouse store', () => {
 
   it("never returns a planet warehouse for the exchange in the same system", () => {
     useWarehouseStore.getState().setWarehouses([
-      { warehouseId: 'wP', storeId: 'sP', systemNaturalId: 'CI', stationNaturalId: null, planetNaturalId: 'CI-1a' },
-      { warehouseId: 'wS', storeId: 'sS', systemNaturalId: 'CI', stationNaturalId: 'BEN', planetNaturalId: null },
+      { warehouseId: 'wP', name: 'Warehouse', storeId: 'sP', systemNaturalId: 'CI', stationNaturalId: null, planetNaturalId: 'CI-1a' },
+      { warehouseId: 'wS', name: 'Warehouse', storeId: 'sS', systemNaturalId: 'CI', stationNaturalId: 'BEN', planetNaturalId: null },
     ]);
 
     const store = useWarehouseStore.getState();

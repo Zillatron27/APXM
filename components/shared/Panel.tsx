@@ -53,7 +53,7 @@ export function Panel({
             onClick={onToggleCollapse}
             aria-expanded={!collapsed}
             aria-label={collapsed ? 'Expand panel' : 'Collapse panel'}
-            className="-ml-1 px-1 text-apxm-muted hover:text-apxm-text leading-none"
+            className="-ml-3 -mr-2 h-full px-3 text-apxm-muted hover:text-apxm-text leading-none"
           >
             <span aria-hidden className="text-xs">{collapsed ? '▶' : '▼'}</span>
           </button>

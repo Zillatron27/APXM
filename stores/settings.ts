@@ -32,8 +32,14 @@ export interface FioConfig {
  *  (cash) and attention panels are pinned above these and are not reorderable.
  *  reconcileOrder() appends ids missing from a persisted order, so adding a
  *  panel here needs no migration. */
-export type StatusPanelId = 'bases' | 'fleet' | 'contracts' | 'empire';
-export const STATUS_PANEL_IDS: StatusPanelId[] = ['bases', 'fleet', 'contracts', 'empire'];
+export type StatusPanelId = 'bases' | 'fleet' | 'contracts' | 'empire' | 'inventories';
+export const STATUS_PANEL_IDS: StatusPanelId[] = [
+  'bases',
+  'fleet',
+  'contracts',
+  'empire',
+  'inventories',
+];
 
 interface SettingsState {
   burnThresholds: BurnThresholds;
@@ -45,6 +51,11 @@ interface SettingsState {
   /** User's Status-tab panel order. Untrusted (storage) — reconciled against
    *  STATUS_PANEL_IDS by the view, which drops unknowns and appends new panels. */
   statusPanelOrder: string[];
+  /** Status-tab panels the user has turned off. Listing the hidden ones means
+   *  a new panel starts out shown. */
+  hiddenStatusPanels: string[];
+  /** Status-tab panels folded down to their titlebar. */
+  collapsedStatusPanels: string[];
   /** Material tickers the ACT engine must never generate CX Buy steps for.
    *  No UI yet — consumed by the engine port (#25/#28). */
   noBuy: string[];
@@ -75,6 +86,8 @@ interface SettingsActions {
   setUiTheme: (theme: ApxmThemeId) => void;
   setRprunFeaturesDisabled: (disabled: boolean) => void;
   setStatusPanelOrder: (order: string[]) => void;
+  toggleStatusPanel: (id: StatusPanelId) => void;
+  toggleStatusPanelCollapsed: (id: StatusPanelId) => void;
   setNoBuy: (tickers: string[]) => void;
   setRefreshMode: (mode: RefreshMode) => void;
   setAutoConfirm: (enabled: boolean) => void;
@@ -104,6 +117,9 @@ const initialState: SettingsState = {
   uiTheme: DEFAULT_THEME_ID,
   rprunFeaturesDisabled: false,
   statusPanelOrder: [...STATUS_PANEL_IDS],
+  hiddenStatusPanels: [],
+  // Empire is a long drill-when-needed list, so it alone starts folded.
+  collapsedStatusPanels: ['empire'],
   noBuy: [],
   refreshMode: 'manual',
   autoConfirm: false,
@@ -204,6 +220,18 @@ export const useSettingsStore = create<SettingsStore>()(
       setRprunFeaturesDisabled: (disabled) => set({ rprunFeaturesDisabled: disabled }),
 
       setStatusPanelOrder: (order) => set({ statusPanelOrder: order }),
+      toggleStatusPanel: (id) =>
+        set((state) => ({
+          hiddenStatusPanels: state.hiddenStatusPanels.includes(id)
+            ? state.hiddenStatusPanels.filter((hidden) => hidden !== id)
+            : [...state.hiddenStatusPanels, id],
+        })),
+      toggleStatusPanelCollapsed: (id) =>
+        set((state) => ({
+          collapsedStatusPanels: state.collapsedStatusPanels.includes(id)
+            ? state.collapsedStatusPanels.filter((collapsed) => collapsed !== id)
+            : [...state.collapsedStatusPanels, id],
+        })),
 
       setNoBuy: (tickers) => set({ noBuy: tickers }),
       setRefreshMode: (mode) => set({ refreshMode: mode }),

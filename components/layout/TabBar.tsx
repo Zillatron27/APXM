@@ -10,8 +10,8 @@ const tabs: TabConfig[] = [
   { id: 'status', label: 'STATUS' },
   { id: 'bases', label: 'BASE' },
   { id: 'fleet', label: 'FLEET' },
+  { id: 'inventories', label: 'INV' },
   { id: 'contracts', label: 'CONTS' },
-  { id: 'settings', label: 'SET' },
 ];
 
 export function TabBar() {

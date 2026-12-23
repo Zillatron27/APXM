@@ -4,6 +4,7 @@ import { EmpireBurnList } from '../burn/EmpireBurnList';
 import { useEmpireBurn, type BurnFilter } from '../views/hooks';
 import { MATERIAL_CATEGORIES } from '../../lib/material-categories';
 import type { BurnRate } from '../../core/burn';
+import { usePanelCollapse } from './usePanelCollapse';
 
 // The Status-tab rollup shows the whole empire, unfiltered.
 const ALL_FILTER: ReadonlySet<BurnFilter> = new Set(['all']);
@@ -40,14 +41,14 @@ function sortRows(rows: BurnRate[], mode: SortMode): BurnRate[] {
 }
 
 /**
- * Empire-wide burn rollup as a collapsible Status-tab panel. Defaults to
- * collapsed (session-scoped) — a drill-when-needed overview, not a primary
+ * Empire-wide burn rollup as a collapsible Status-tab panel. Starts
+ * collapsed — a drill-when-needed overview, not a primary
  * glance — and is drag-reorderable like the other Status panels. A sort row
  * switches between by-type (default), by-status, and ticker A–Z / Z–A.
  * Migrated here from the BASE tab's SITES/EMPIRE toggle.
  */
 export function EmpireBurnPanel({ handle }: { handle?: ReactNode }) {
-  const [collapsed, setCollapsed] = useState(true);
+  const collapse = usePanelCollapse('empire');
   const [sortMode, setSortMode] = useState<SortMode>('type');
   const empire = useEmpireBurn(ALL_FILTER);
   const rows = useMemo(() => sortRows(empire.rows, sortMode), [empire.rows, sortMode]);
@@ -56,9 +57,7 @@ export function EmpireBurnPanel({ handle }: { handle?: ReactNode }) {
     <Panel
       title="Empire"
       code="Burn"
-      collapsible
-      collapsed={collapsed}
-      onToggleCollapse={() => setCollapsed((c) => !c)}
+      {...collapse}
       summary={`${empire.rows.length} mats`}
       handle={handle}
     >

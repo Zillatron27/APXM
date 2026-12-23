@@ -21,7 +21,7 @@ function bell(): HTMLButtonElement {
 beforeEach(() => {
   useAlertsStore.getState().clear();
   useUserStore.getState().clear();
-  useGameState.setState({ alertsViewOpen: false });
+  useGameState.setState({ activeTab: 'fleet', alertsViewOpen: false, settingsViewOpen: false });
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -68,5 +68,31 @@ describe('Header bell', () => {
     expect(bell().getAttribute('aria-pressed')).toBe('true');
     act(() => bell().click());
     expect(useGameState.getState().alertsViewOpen).toBe(false);
+  });
+});
+
+describe('Header settings cog', () => {
+  const cog = () => container.querySelector<HTMLButtonElement>('button[aria-label*="settings"]')!;
+  const open = () => {
+    const { settingsViewOpen, alertsViewOpen } = useGameState.getState();
+    return { settingsViewOpen, alertsViewOpen };
+  };
+
+  it('opens Settings, and goes back to the same tab on a second tap', () => {
+    act(() => cog().click());
+    expect(useGameState.getState().settingsViewOpen).toBe(true);
+    act(() => cog().click());
+    expect(useGameState.getState()).toMatchObject({ settingsViewOpen: false, activeTab: 'fleet' });
+  });
+
+  it('swaps with Notifications, and a tab tap closes it', () => {
+    act(() => bell().click());
+    act(() => cog().click());
+    expect(open()).toEqual({ settingsViewOpen: true, alertsViewOpen: false });
+    act(() => bell().click());
+    expect(open()).toEqual({ settingsViewOpen: false, alertsViewOpen: true });
+    act(() => cog().click());
+    act(() => useGameState.getState().setActiveTab('bases'));
+    expect(open()).toEqual({ settingsViewOpen: false, alertsViewOpen: false });
   });
 });

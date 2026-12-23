@@ -5,6 +5,8 @@ import { createRoot, type Root } from 'react-dom/client';
 import { SiteBurnCard } from '../SiteBurnCard';
 import type { SiteBurnSummary, BurnRate } from '../../../core/burn';
 import { useGameState } from '../../../stores/gameState';
+import { useStorageStore } from '../../../stores/entities/storage';
+import { createTestStorage } from '../../../__tests__/fixtures/factories';
 import { useRefreshState } from '../../../stores/refreshState';
 import { isActionInFlight, releaseActionLock } from '../../../lib/act/action-lock';
 
@@ -109,5 +111,27 @@ describe('SiteBurnCard refresh button while an action is running (#1)', () => {
     });
     // A refresh that started would have taken the lock synchronously.
     expect(isActionInFlight()).toBe(false);
+  });
+});
+
+describe('SiteBurnCard storage bar', () => {
+  it('opens the contents of the store it shows', () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    useStorageStore.getState().setAll([createTestStorage({ id: 'base-store', addressableId: 'site-1' })]);
+    const host = document.createElement('div');
+    const root = createRoot(host);
+    act(() =>
+      root.render(<SiteBurnCard summary={summaryWith(null)} repairAgeDays={null} prodStatus={null} />)
+    );
+    act(() => host.querySelector<HTMLElement>('[aria-label^="INV"]')!.click());
+    expect(useGameState.getState().detailView).toEqual({
+      type: 'inventory',
+      storeId: 'base-store',
+      storeName: 'Montem Base',
+      storeType: 'BS',
+    });
+    act(() => root.unmount());
+    useGameState.getState().setDetailView(null);
+    useStorageStore.getState().clear();
   });
 });

@@ -275,7 +275,7 @@ describe('ShipDetailView load-cargo gating and picker', () => {
       .getAll()
       .find((st) => st.type === 'STORE')!;
     useWarehouseStore.getState().setWarehouses([
-      { warehouseId: 'wh-1', storeId: 'second-store', systemNaturalId: 'MORIA', stationNaturalId: null, planetNaturalId: 'MONTEM' },
+      { warehouseId: 'wh-1', name: 'Warehouse', storeId: 'second-store', systemNaturalId: 'MORIA', stationNaturalId: null, planetNaturalId: 'MONTEM' },
     ]);
     useStorageStore.getState().setMany([
       { ...base, items: [loadableItem('RAT', 300)] },

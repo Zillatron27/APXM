@@ -38,9 +38,11 @@ export interface StoreFill {
   fullInDays: number | null;
 }
 
+export type BaseStoreFill = StoreFill & { storeId: string };
+
 export interface BaseStorageFill {
-  inventory: StoreFill | null;
-  warehouse: StoreFill | null;
+  inventory: BaseStoreFill | null;
+  warehouse: BaseStoreFill | null;
 }
 
 const ratioOf = (load: number, capacity: number) => (capacity > 0 ? load / capacity : 0);
@@ -111,7 +113,9 @@ export function shouldWarnOfFill(fillDays: number, mostUrgentDays: number): bool
 export function getBaseStorageFill(summary: SiteBurnSummary, now: number): BaseStorageFill {
   const { siteId, burns, mostUrgent } = summary;
   const warehouseStore = getBaseWarehouseStore(siteId);
-  const warehouse = warehouseStore ? calculateStoreFill(warehouseStore) : null;
+  const warehouse = warehouseStore
+    ? { ...calculateStoreFill(warehouseStore), storeId: warehouseStore.id }
+    : null;
 
   const store = getStorageByAddressableId(siteId).find((s) => s.type === 'STORE');
   if (!store) return { inventory: null, warehouse };
@@ -119,7 +123,7 @@ export function getBaseStorageFill(summary: SiteBurnSummary, now: number): BaseS
   const inboundHolds = useSettingsStore.getState().excludeInboundSiteIds.includes(siteId)
     ? []
     : getInboundHolds(siteId, now);
-  const inventory = calculateStoreFill(store, inboundHolds);
+  const inventory = { ...calculateStoreFill(store, inboundHolds), storeId: store.id };
 
   // Half the burn data would give a forecast for a base that doesn't exist.
   const hasBurnData =

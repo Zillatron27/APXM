@@ -132,7 +132,7 @@ describe('getBaseStorageFill', () => {
 
   it("finds the warehouse on the base's planet", () => {
     useWarehouseStore.getState().setWarehouses([
-      { warehouseId: 'wh-1', storeId: 'ws-1', systemNaturalId: 'MORIA', stationNaturalId: null, planetNaturalId: 'MONTEM' },
+      { warehouseId: 'wh-1', name: 'Warehouse', storeId: 'ws-1', systemNaturalId: 'MORIA', stationNaturalId: null, planetNaturalId: 'MONTEM' },
     ]);
     useStorageStore.getState().setOne(
       createTestStorage({ id: 'ws-1', addressableId: 'wh-1', type: 'WAREHOUSE_STORE', ...capacity(5, 14) })

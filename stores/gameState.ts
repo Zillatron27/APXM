@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { Urgency } from '../core/burn';
+import type { InventoryType } from '../core/inventories';
 
 /**
  * UI-related game state.
@@ -7,7 +8,7 @@ import type { Urgency } from '../core/burn';
  * Entity data is in stores/entities/*.ts.
  */
 
-export type TabId = 'status' | 'fleet' | 'bases' | 'contracts' | 'settings';
+export type TabId = 'status' | 'fleet' | 'bases' | 'inventories' | 'contracts';
 
 /**
  * Burn view filter tiers. 'surplus' is deliberately excluded: a site's
@@ -18,6 +19,7 @@ export type TabId = 'status' | 'fleet' | 'bases' | 'contracts' | 'settings';
 export type BurnFilter = Exclude<Urgency, 'surplus'> | 'all';
 export type FleetFilter = 'idle' | 'in-transit' | 'all';
 export type ContractFilter = 'pending' | 'closed' | 'fulfilled' | 'all';
+export type InventoryFilter = InventoryType | 'all';
 
 /**
  * A drill-down detail screen presented over the current tab as a slide-up
@@ -32,6 +34,7 @@ export type SiteDetailType = 'production' | 'burn' | 'repair';
 export type DetailView =
   | { type: SiteDetailType; siteId: string; siteName: string }
   | { type: 'ship'; shipId: string; shipName: string }
+  | { type: 'inventory'; storeId: string; storeName: string; storeType: InventoryType }
   | { type: 'contract'; contractId: string; contractName: string };
 
 // Non-ALL filter values per view, used by the toggle collapse/revert rules
@@ -73,6 +76,7 @@ interface GameState {
   burnFilters: ReadonlySet<BurnFilter>;
   fleetFilters: ReadonlySet<FleetFilter>;
   contractFilters: ReadonlySet<ContractFilter>;
+  inventoryFilters: ReadonlySet<InventoryFilter>;
   // The active drill-down sheet, or null when none is open. Session-scoped.
   detailView: DetailView | null;
   /** True while a driven APEX action waits for the user's CONFIRM tap in
@@ -90,15 +94,19 @@ interface GameState {
    *  free so an alert's tap-through can open its target sheet over the list.
    *  Session-scoped. */
   alertsViewOpen: boolean;
+  /** Same, for Settings, opened from the header cog. */
+  settingsViewOpen: boolean;
   setApexVisible: (visible: boolean) => void;
   setActiveTab: (tab: TabId) => void;
   setDetailView: (view: DetailView | null) => void;
   setActConfirmPending: (pending: boolean) => void;
   setActionInFlight: (inFlight: boolean) => void;
   setAlertsViewOpen: (open: boolean) => void;
+  setSettingsViewOpen: (open: boolean) => void;
   toggleBurnFilter: (filter: BurnFilter) => void;
   toggleFleetFilter: (filter: FleetFilter) => void;
   toggleContractFilter: (filter: ContractFilter) => void;
+  toggleInventoryFilter: (filter: InventoryFilter) => void;
 }
 
 export const useGameState = create<GameState>((set) => ({
@@ -107,19 +115,23 @@ export const useGameState = create<GameState>((set) => ({
   burnFilters: new Set<BurnFilter>(['all']),
   fleetFilters: new Set<FleetFilter>(['all']),
   contractFilters: new Set<ContractFilter>(['all']),
+  inventoryFilters: new Set<InventoryFilter>(['all']),
   detailView: null,
   actConfirmPending: false,
   actionInFlight: false,
   alertsViewOpen: false,
+  settingsViewOpen: false,
   setApexVisible: (apexVisible) => set({ apexVisible }),
-  // A tab tap is also the way out of the Notifications view: the tab bar
-  // stays visible beneath it, so leaving it open would show a tab lit for
+  // A tab tap is also the way out of Notifications and Settings: the tab bar
+  // stays visible beneath them, so leaving one open would show a tab lit for
   // content that isn't on screen.
-  setActiveTab: (activeTab) => set({ activeTab, alertsViewOpen: false }),
+  setActiveTab: (activeTab) => set({ activeTab, alertsViewOpen: false, settingsViewOpen: false }),
   setDetailView: (detailView) => set({ detailView }),
   setActConfirmPending: (actConfirmPending) => set({ actConfirmPending }),
   setActionInFlight: (actionInFlight) => set({ actionInFlight }),
-  setAlertsViewOpen: (alertsViewOpen) => set({ alertsViewOpen }),
+  // Only one header view shows at a time, so opening either closes the other.
+  setAlertsViewOpen: (alertsViewOpen) => set({ alertsViewOpen, settingsViewOpen: false }),
+  setSettingsViewOpen: (settingsViewOpen) => set({ settingsViewOpen, alertsViewOpen: false }),
   toggleBurnFilter: (filter) =>
     set((state) => ({
       burnFilters: toggleFilterSelection(state.burnFilters, filter),
@@ -131,5 +143,9 @@ export const useGameState = create<GameState>((set) => ({
   toggleContractFilter: (filter) =>
     set((state) => ({
       contractFilters: toggleFilterSelection(state.contractFilters, filter),
+    })),
+  toggleInventoryFilter: (filter) =>
+    set((state) => ({
+      inventoryFilters: toggleFilterSelection(state.inventoryFilters, filter),
     })),
 }));

@@ -29,12 +29,6 @@ vi.mock('../useLoadableMaterials', () => ({
   LOADABLE_REASON_TEXT: {},
 }));
 
-vi.mock('../../../lib/material-lookup', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../../lib/material-lookup')>()),
-  getMaterialCategory: (ticker: string) =>
-    ticker === 'RAT' ? 'consumables (basic)' : 'construction parts',
-}));
-
 let host: HTMLDivElement;
 let root: Root;
 
@@ -67,8 +61,8 @@ describe('LoadCargoPicker filters', () => {
   it.each([
     ['INV', ['FIM amount from INV', 'RAT amount from INV']],
     ['WAR', ['ADE amount from WAR', 'RAT amount from WAR']],
-    ['CONS', ['RAT amount from INV', 'RAT amount from WAR']],
-    ['OTHER', ['ADE amount from WAR', 'FIM amount from INV', 'SF amount from SHIP']],
+    ['CONS', ['FIM amount from INV', 'RAT amount from INV', 'RAT amount from WAR']],
+    ['OTHER', ['ADE amount from WAR', 'SF amount from SHIP']],
   ])('%s shows only its own rows', (label, expected) => {
     tap(label);
     expect(rows()).toEqual(expected);

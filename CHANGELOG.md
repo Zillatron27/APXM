@@ -4,6 +4,9 @@
 
 ### Added
 
+- **Inventories panel on the Status tab** — your fullest stores, with a new INV tab listing every exchange warehouse, base (with its planet's warehouse beside it), other planet warehouse and ship, filtered by type or searched by name (based on rPrun's `XIT INV`) (#128)
+- **Inventory contents** — tap a base, warehouse or exchange in the inventories, or a base's INV or WAR bar, to see its weight, volume and materials (#128)
+- **Show, hide or collapse Status panels** — Settings > Status Panels turns any of the movable panels on or off. All of them can now be collapsed, and stay that way after a reload
 - **Storage and warehouse bars on each base** — how full they are by weight or volume, whichever is fuller, with inbound cargo shown fainter. A full store says FULL, and a base about to fill before its next resupply says so, e.g. FULL IN 2D (based on rPrun's `XIT BS`) (#127)
 - **Inbound ship cargo counts toward a base's burn** (matches rPrun's BURN) — cargo on your ships flying to a base's planet counts as stock in days remaining and need, with a per-base rocket toggle on the BURN sheet to exclude it (lit = counted, as in rPrun)
 - **PENDING contracts filter** — contracts where you have a move: a condition you can fulfil now, or an acceptance waiting on you (requested by beta tester @aemuthi)
@@ -11,6 +14,7 @@
 
 ### Changed
 
+- Settings moved from the tab bar to a cog in the header, next to the notifications bell, to make room for INV
 - PROD shows the count when every building is running, e.g. a green 15/15, instead of a tick
 - Contracts filter ACTIVE is now **CLOSED** and follows the game's own status: it shows accepted, in-progress contracts only. Offers not yet accepted show under PENDING when the acceptance is yours, otherwise under ALL. The Contracts tab now opens on ALL, like the other tabs
 - Cancelling an action in APEX's confirmation dialog now reports "Cancelled in APEX" instead of an unknown error

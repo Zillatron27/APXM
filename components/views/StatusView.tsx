@@ -9,8 +9,9 @@ import {
   DragHandle,
   useStatusReorder,
 } from '../status';
+import { InventoriesPanel } from '../inventories';
 import { useSettingsStore, type StatusPanelId } from '../../stores/settings';
-import { reconcileOrder } from '../status/reorder-utils';
+import { mergeVisibleOrder, reconcileOrder } from '../status/reorder-utils';
 
 // The reorderable panels. Cash (company) + attention are pinned above these.
 const PANELS: Record<StatusPanelId, (handle: ReactNode) => ReactNode> = {
@@ -18,16 +19,19 @@ const PANELS: Record<StatusPanelId, (handle: ReactNode) => ReactNode> = {
   fleet: (handle) => <FleetMiniList handle={handle} />,
   contracts: (handle) => <ContractsMiniList handle={handle} />,
   empire: (handle) => <EmpireBurnPanel handle={handle} />,
+  inventories: (handle) => <InventoriesPanel handle={handle} />,
 };
 
 export function StatusView() {
   const stored = useSettingsStore((s) => s.statusPanelOrder);
   const setStatusPanelOrder = useSettingsStore((s) => s.setStatusPanelOrder);
-  const order = reconcileOrder(stored);
+  const hidden = useSettingsStore((s) => s.hiddenStatusPanels);
+  const fullOrder = reconcileOrder(stored);
+  const order = fullOrder.filter((id) => !hidden.includes(id));
 
   const { setItemRef, getHandleProps, itemStyle, showLineAt, draggingId } = useStatusReorder(
     order,
-    setStatusPanelOrder
+    (next) => setStatusPanelOrder(mergeVisibleOrder<string>(fullOrder, next))
   );
 
   return (

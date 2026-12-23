@@ -19,3 +19,7 @@ export function getMaterialCategory(ticker: string): string {
   return MATERIAL_CATEGORIES[normalizedTicker] ?? '';
 }
 
+/** Workforce consumables: what the CONS filters show. */
+export function isConsumable(ticker: string): boolean {
+  return getMaterialCategory(ticker).startsWith('consumable');
+}

@@ -8,7 +8,7 @@ import { useSettingsStore } from '../../stores/settings';
 import { useGameState } from '../../stores/gameState';
 import { executeBufferRefresh, buildBufferCommand } from '../../lib/buffer-refresh';
 import { useSiteStaleness } from '../../hooks/useSiteStaleness';
-import { CapacityBar } from '../shared';
+import { StoreBarButton } from '../inventories/StoreBarButton';
 import { BaseStatusTile, type TileTone } from './BaseStatusTile';
 import { useBaseStorageFill } from './useBaseStorageFill';
 import type { ProdStatus } from './useProdStatus';
@@ -56,8 +56,9 @@ function DrillTile({
 
 /**
  * Card for a single site: name, staleness, refresh, and the BURN / REPAIR /
- * PROD status tiles, over a line of storage and warehouse fill. Each tile is a keycap that drills into its detail sheet
- * (the burn breakdown that used to expand inline now lives in the burn sheet).
+ * PROD status tiles, over a line of storage and warehouse fill. Each tile is
+ * a keycap that drills into its detail sheet (the burn breakdown that used to
+ * expand inline now lives in the burn sheet); each bar opens its contents.
  */
 export function SiteBurnCard({ summary, repairAgeDays, prodStatus }: SiteBurnCardProps) {
   const { siteId, siteName, burns, mostUrgent } = summary;
@@ -168,10 +169,27 @@ export function SiteBurnCard({ summary, repairAgeDays, prodStatus }: SiteBurnCar
 
       {(inventory || warehouse) && (
         // Fixed halves, so INV bars line up and compare across cards even
-        // where a base has no warehouse.
-        <div className="grid grid-cols-2 gap-4 px-3 pb-2">
-          {inventory ? <CapacityBar label="INV" fill={inventory} /> : <span />}
-          {warehouse && <CapacityBar label="WAR" fill={warehouse} />}
+        // where a base has no warehouse. The negative margin lets the tap
+        // areas use the padding above instead of making the card taller.
+        <div className="-mt-3 grid grid-cols-2 gap-4 px-3">
+          {inventory ? (
+            <StoreBarButton
+              storeId={inventory.storeId}
+              storeName={siteName}
+              storeType="BS"
+              fill={inventory}
+            />
+          ) : (
+            <span />
+          )}
+          {warehouse && (
+            <StoreBarButton
+              storeId={warehouse.storeId}
+              storeName={siteName}
+              storeType="WAR"
+              fill={warehouse}
+            />
+          )}
         </div>
       )}
     </div>

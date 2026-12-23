@@ -117,7 +117,7 @@ describe('_compat calculatePlanetBurn', () => {
 describe('_compat warehousesStore.resolveStoreId strategy chain', () => {
   it('resolves via WAREHOUSE_STORE.addressableId cross-reference when storeId is the empty sentinel', () => {
     useWarehouseStore.getState().setWarehouses([
-      { warehouseId: 'wh-1', storeId: '', systemNaturalId: 'AI', stationNaturalId: 'ANT', planetNaturalId: null },
+      { warehouseId: 'wh-1', name: 'Warehouse', storeId: '', systemNaturalId: 'AI', stationNaturalId: 'ANT', planetNaturalId: null },
     ]);
     useStorageStore.getState().setAll([
       createTestStorage({ id: 'st-1', type: 'WAREHOUSE_STORE', addressableId: 'wh-1' }),
@@ -128,7 +128,7 @@ describe('_compat warehousesStore.resolveStoreId strategy chain', () => {
 
   it('falls back to the recorded storeId when it exists in the storage store', () => {
     useWarehouseStore.getState().setWarehouses([
-      { warehouseId: 'wh-2', storeId: 'st-2', systemNaturalId: 'CI', stationNaturalId: 'BEN', planetNaturalId: null },
+      { warehouseId: 'wh-2', name: 'Warehouse', storeId: 'st-2', systemNaturalId: 'CI', stationNaturalId: 'BEN', planetNaturalId: null },
     ]);
     useStorageStore.getState().setAll([
       // addressableId does NOT point back at the warehouse — forces the storeId path.
@@ -140,7 +140,7 @@ describe('_compat warehousesStore.resolveStoreId strategy chain', () => {
 
   it('falls back to the system code when the exchange code matches no station ("AI1" → "AI")', () => {
     useWarehouseStore.getState().setWarehouses([
-      { warehouseId: 'wh-1', storeId: '', systemNaturalId: 'AI', stationNaturalId: 'ANT', planetNaturalId: null },
+      { warehouseId: 'wh-1', name: 'Warehouse', storeId: '', systemNaturalId: 'AI', stationNaturalId: 'ANT', planetNaturalId: null },
     ]);
     useStorageStore.getState().setAll([
       createTestStorage({ id: 'st-1', type: 'WAREHOUSE_STORE', addressableId: 'wh-1' }),
@@ -158,7 +158,7 @@ describe('_compat warehousesStore.resolveStoreId strategy chain', () => {
   it('returns undefined (with a diagnostic warn) when the warehouse exists but its store was never received', () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     useWarehouseStore.getState().setWarehouses([
-      { warehouseId: 'wh-3', storeId: '', systemNaturalId: 'IC', stationNaturalId: 'HRT', planetNaturalId: null },
+      { warehouseId: 'wh-3', name: 'Warehouse', storeId: '', systemNaturalId: 'IC', stationNaturalId: 'HRT', planetNaturalId: null },
     ]);
     expect(warehousesStore.resolveStoreId('HRT')).toBeUndefined();
     expect(warnSpy).toHaveBeenCalled();

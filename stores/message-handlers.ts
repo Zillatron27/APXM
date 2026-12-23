@@ -1,6 +1,7 @@
 import type { ProcessedMessage } from '@prun/link';
 import type { PrunApi } from '../types/prun-api';
 import { warn } from '../lib/debug/logger';
+import { getEntityDisplayName } from '../lib/address';
 import { useConnectionStore } from './connection';
 import {
   useSitesStore,
@@ -665,7 +666,12 @@ export function initMessageHandlers(): void {
     const planetNaturalId =
       typeof planetEntity?.naturalId === 'string' ? planetEntity.naturalId : null;
 
-    return { warehouseId, storeId, systemNaturalId, stationNaturalId, planetNaturalId };
+    const name =
+      stationNaturalId || planetNaturalId
+        ? getEntityDisplayName(wh.address as PrunApi.Address)
+        : systemNaturalId;
+
+    return { warehouseId, name, storeId, systemNaturalId, stationNaturalId, planetNaturalId };
   }
 
   // Extract an embedded PrunApi.Store from a warehouse entry if present, so
