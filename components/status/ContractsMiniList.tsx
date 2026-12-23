@@ -7,6 +7,7 @@ import { useConnectionStatus } from '../../hooks/useConnectionStatus';
 import type { PrunApi } from '../../types/prun-api';
 import { formatDeadline } from '../contracts/format';
 import { useTick } from '../../hooks/useTick';
+import { usePanelCollapse } from './usePanelCollapse';
 
 // Active statuses that need attention
 const ACTIVE_STATUSES: PrunApi.ContractStatus[] = ['OPEN', 'CLOSED', 'PARTIALLY_FULFILLED'];
@@ -59,6 +60,7 @@ function getDeadlineColor(dueDate: number | null): string {
 }
 
 export function ContractsMiniList({ handle }: { handle?: ReactNode }) {
+  const collapse = usePanelCollapse('contracts');
   const { setActiveTab } = useGameState();
   const apexUnresponsive = useConnectionStore((s) => s.apexUnresponsive);
   const contractsLastUpdated = useContractsStore((s) => s.lastUpdated);
@@ -117,7 +119,7 @@ export function ContractsMiniList({ handle }: { handle?: ReactNode }) {
 
   if (topContracts.length === 0) {
     return (
-      <Panel title="Contracts" code="CONT" onViewAll={() => setActiveTab('contracts')} handle={handle}>
+      <Panel title="Contracts" code="CONT" onViewAll={() => setActiveTab('contracts')} handle={handle} {...collapse}>
         <p className={`text-xs ${apexUnresponsive && !contractsFetched ? 'text-status-critical' : 'text-apxm-muted'} ${emptyMessage.pulse ? 'animate-pulse' : ''}`}>
           {emptyMessage.text}
         </p>
@@ -126,7 +128,7 @@ export function ContractsMiniList({ handle }: { handle?: ReactNode }) {
   }
 
   return (
-    <Panel title="Contracts" code="CONT" onViewAll={() => setActiveTab('contracts')} handle={handle}>
+    <Panel title="Contracts" code="CONT" onViewAll={() => setActiveTab('contracts')} handle={handle} {...collapse}>
       <div className="space-y-0">
         {topContracts.map((contract) => {
           const tileConfig = statusTileConfig[contract.status];

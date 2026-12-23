@@ -6,11 +6,13 @@ import { useConnectionStore } from '../../stores/connection';
 import { useConnectionStatus } from '../../hooks/useConnectionStatus';
 import { formatEta } from '../../lib/fleet-utils';
 import { useFleetDetails } from '../views/hooks/useFleetDetails';
+import { usePanelCollapse } from './usePanelCollapse';
 
 // Module-level so useFleetDetails' memo (keyed on this Set) isn't rebuilt every render.
 const ALL_SHIPS: ReadonlySet<FleetFilter> = new Set<FleetFilter>(['all']);
 
 export function FleetMiniList({ handle }: { handle?: ReactNode }) {
+  const collapse = usePanelCollapse('fleet');
   const { setActiveTab } = useGameState();
   const apexUnresponsive = useConnectionStore((s) => s.apexUnresponsive);
   const shipsFetched = useShipsStore((s) => s.fetched);
@@ -28,7 +30,7 @@ export function FleetMiniList({ handle }: { handle?: ReactNode }) {
 
   if (topShips.length === 0) {
     return (
-      <Panel title="Fleet" code="FLT" onViewAll={() => setActiveTab('fleet')} handle={handle}>
+      <Panel title="Fleet" code="FLT" onViewAll={() => setActiveTab('fleet')} handle={handle} {...collapse}>
         <p className={`text-xs ${apexUnresponsive && !shipsFetched ? 'text-status-critical' : 'text-apxm-muted'} ${emptyMessage.pulse ? 'animate-pulse' : ''}`}>
           {emptyMessage.text}
         </p>
@@ -37,7 +39,7 @@ export function FleetMiniList({ handle }: { handle?: ReactNode }) {
   }
 
   return (
-    <Panel title="Fleet" code="FLT" onViewAll={() => setActiveTab('fleet')} handle={handle}>
+    <Panel title="Fleet" code="FLT" onViewAll={() => setActiveTab('fleet')} handle={handle} {...collapse}>
       <div className="space-y-0">
         {topShips.map((ship) => (
           <div key={ship.id} className="flex items-center justify-between py-1">

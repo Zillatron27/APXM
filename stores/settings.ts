@@ -54,7 +54,8 @@ interface SettingsState {
   /** Status-tab panels the user has turned off. Listing the hidden ones means
    *  a new panel starts out shown. */
   hiddenStatusPanels: string[];
-  inventoriesPanelCollapsed: boolean;
+  /** Status-tab panels folded down to their titlebar. */
+  collapsedStatusPanels: string[];
   /** Material tickers the ACT engine must never generate CX Buy steps for.
    *  No UI yet — consumed by the engine port (#25/#28). */
   noBuy: string[];
@@ -86,7 +87,7 @@ interface SettingsActions {
   setRprunFeaturesDisabled: (disabled: boolean) => void;
   setStatusPanelOrder: (order: string[]) => void;
   toggleStatusPanel: (id: StatusPanelId) => void;
-  toggleInventoriesPanelCollapsed: () => void;
+  toggleStatusPanelCollapsed: (id: StatusPanelId) => void;
   setNoBuy: (tickers: string[]) => void;
   setRefreshMode: (mode: RefreshMode) => void;
   setAutoConfirm: (enabled: boolean) => void;
@@ -117,7 +118,8 @@ const initialState: SettingsState = {
   rprunFeaturesDisabled: false,
   statusPanelOrder: [...STATUS_PANEL_IDS],
   hiddenStatusPanels: [],
-  inventoriesPanelCollapsed: false,
+  // Empire is a long drill-when-needed list, so it alone starts folded.
+  collapsedStatusPanels: ['empire'],
   noBuy: [],
   refreshMode: 'manual',
   autoConfirm: false,
@@ -224,8 +226,12 @@ export const useSettingsStore = create<SettingsStore>()(
             ? state.hiddenStatusPanels.filter((hidden) => hidden !== id)
             : [...state.hiddenStatusPanels, id],
         })),
-      toggleInventoriesPanelCollapsed: () =>
-        set((state) => ({ inventoriesPanelCollapsed: !state.inventoriesPanelCollapsed })),
+      toggleStatusPanelCollapsed: (id) =>
+        set((state) => ({
+          collapsedStatusPanels: state.collapsedStatusPanels.includes(id)
+            ? state.collapsedStatusPanels.filter((collapsed) => collapsed !== id)
+            : [...state.collapsedStatusPanels, id],
+        })),
 
       setNoBuy: (tickers) => set({ noBuy: tickers }),
       setRefreshMode: (mode) => set({ refreshMode: mode }),

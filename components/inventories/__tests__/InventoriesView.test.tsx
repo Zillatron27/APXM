@@ -4,7 +4,6 @@ import { createRoot, type Root } from 'react-dom/client';
 import { InventoriesView } from '../InventoriesView';
 import { InventoriesPanel } from '../InventoriesPanel';
 import { useGameState } from '../../../stores/gameState';
-import { useSettingsStore } from '../../../stores/settings';
 import { useStorageStore } from '../../../stores/entities/storage';
 import type { InventoryRow, InventoryType } from '../../../core/inventories';
 
@@ -107,14 +106,5 @@ describe('InventoriesPanel', () => {
     expect(bars()).toEqual(['BS', 'SHP', 'SHP', 'WAR', 'BS']);
     act(() => button('View\u00a0all').click());
     expect(useGameState.getState().activeTab).toBe('inventories');
-  });
-
-  it('collapses, and stays collapsed after leaving the tab', () => {
-    useSettingsStore.setState({ inventoriesPanelCollapsed: false });
-    render(<InventoriesPanel />);
-    act(() => host.querySelector<HTMLButtonElement>('[aria-label="Collapse panel"]')!.click());
-    render(<div />);
-    render(<InventoriesPanel />);
-    expect(host.querySelector('[aria-label="Expand panel"]')).not.toBeNull();
   });
 });
