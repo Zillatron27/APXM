@@ -21,6 +21,10 @@ type InputRequest =
   | { kind: 'clickAt'; xFrac: number };
 
 async function performType(input: HTMLInputElement, text: string): Promise<void> {
+  // APEX's field needs focus to offer suggestions and keeps it after one is
+  // picked, but the user is not typing: focus must not open the on-screen
+  // keyboard over the APXM overlay. Blurring instead can navigate APEX away.
+  input.setAttribute('inputmode', 'none');
   input.focus();
   await sleep(80);
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;

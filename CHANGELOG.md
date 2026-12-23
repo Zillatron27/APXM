@@ -21,6 +21,7 @@
 - **Send Ship arrival time on flights over a day** — the arrival clock ignored the days, so it could read 24 hours or more early
 - **Phantom shortage on balanced materials** — a base making exactly as much of a material as it uses could show a red rate, a need of +1 and count as GREEN; it now shows no need and counts as INF
 - **Planet warehouses in Load Cargo and Refuel** — stock in a warehouse on the planet your ship is at is now offered; before, only the base store and exchange warehouses were (#125)
+- **Keyboard opening in Send Ship** — picking a destination no longer brings up the on-screen keyboard over the flight controls (#126)
 
 ## 1.3.1 (2026-10-25)
 
