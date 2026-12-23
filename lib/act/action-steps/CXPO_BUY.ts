@@ -62,12 +62,12 @@ export const CXPO_BUY = act.addActionStep<Data>({
     const { amount, ticker, exchange, priceLimit } = data;
     const cxTicker = `${ticker}.${exchange}`;
 
-    // Getter reads current Zustand state each time it is called.
-    const getCxWarehouse = () => {
-      const naturalId = exchangesStore.getNaturalIdFromCode(exchange);
-      const warehouse = warehousesStore.getByEntityNaturalId(naturalId);
-      return storagesStore.getById(warehouse?.storeId);
-    };
+    // Resolved once: the lookup logs diagnostics when it misses, and the
+    // getter below is polled. The getter reads current Zustand state.
+    const cxStoreId = warehousesStore.resolveStoreId(
+      exchangesStore.getNaturalIdFromCode(exchange),
+    )?.storeId;
+    const getCxWarehouse = () => storagesStore.getById(cxStoreId);
     assert(getCxWarehouse(), `CX warehouse not found for ${exchange}`);
 
     if (amount <= 0) {
