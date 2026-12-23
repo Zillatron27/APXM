@@ -7,6 +7,7 @@ import {
   FIT_DAYS_MAX,
   getBaseWarehouseStock,
   getSiteResupplyBill,
+  getSiteStorageFit,
   maxFittingDays,
   netAgainstCxWarehouse,
   type MaterialBill,
@@ -16,6 +17,7 @@ import { useSettingsStore } from '../../stores/settings';
 import { useSitesStore } from '../../stores/entities/sites';
 import { useWorkforceStore } from '../../stores/entities/workforce';
 import { useStorageStore } from '../../stores/entities/storage';
+import { useMaterialsStore } from '../../stores/reference';
 import {
   createAddress,
   createMaterial,
@@ -154,15 +156,22 @@ describe('billTotals', () => {
         ? { weight: 0.5, volume: 0.4 }
         : undefined;
 
-  it('sums weight and volume, ignoring tickers without reference data', () => {
+  it('sums weight and volume', () => {
     const bill: MaterialBill = {
       RAT: { quantity: 100, price: null },
       MCG: { quantity: 10, price: null },
-      ZZZ: { quantity: 999, price: null },
     };
     const totals = billTotals(bill, dims);
-    expect(totals.weight).toBeCloseTo(26);
-    expect(totals.volume).toBeCloseTo(14);
+    expect(totals?.weight).toBeCloseTo(26);
+    expect(totals?.volume).toBeCloseTo(14);
+  });
+
+  it('is null when any ticker has no reference data', () => {
+    const bill: MaterialBill = {
+      RAT: { quantity: 100, price: null },
+      ZZZ: { quantity: 999, price: null },
+    };
+    expect(billTotals(bill, dims)).toBeNull();
   });
 
   it('is zero for an empty bill', () => {
@@ -199,6 +208,12 @@ describe('maxFittingDays', () => {
 
   it('caps at the maximum when nothing is consumed', () => {
     expect(maxFittingDays([], noStock, { weight: 1, volume: 1 }, unit)).toBe(FIT_DAYS_MAX);
+  });
+
+  it('is null, not the maximum, when a consumed ticker has no reference data', () => {
+    const lookup = (ticker: string) => (ticker === 'RAT' ? unit() : undefined);
+    const burns = [consumer('RAT', 10), consumer('ZZZ', 1)];
+    expect(maxFittingDays(burns, noStock, { weight: 100, volume: 100 }, lookup)).toBeNull();
   });
 });
 
@@ -277,5 +292,10 @@ describe('store-reading entry points', () => {
   it('nets store and warehouse stock off the site bill', () => {
     // 10 days x 10 = 100 - 30 store - 25 warehouse
     expect(qty(getSiteResupplyBill(siteId, 10))).toEqual({ RAT: 45 });
+  });
+
+  it('reports storage fit as unknown until material reference data is loaded', () => {
+    useMaterialsStore.getState().clear();
+    expect(getSiteStorageFit(siteId, { RAT: { quantity: 1, price: null } })).toBeNull();
   });
 });
