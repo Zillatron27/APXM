@@ -71,6 +71,13 @@ describe('ships in the contents sheet', () => {
     expect(host.querySelectorAll('[aria-label^="Load "]')).toHaveLength(1);
   });
 
+  it('always gives the docked count, even when it is 0', () => {
+    act(() => useShipsStore.getState().removeOne('docked'));
+    expect(button('SHIPS')!.textContent).toContain('0 docked · 1 inbound');
+    act(() => useShipsStore.getState().removeOne('coming'));
+    expect(button('SHIPS')!.textContent).toMatch(/0 docked$/);
+  });
+
   it('opens Load Cargo for the ship, and Back returns to the contents', () => {
     act(() => button('SHIPS')!.click());
     act(() => host.querySelector<HTMLButtonElement>('[aria-label="Load Dora"]')!.click());

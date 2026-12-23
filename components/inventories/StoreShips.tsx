@@ -21,11 +21,7 @@ export function StoreShips({ storeId, canLoad, onLoad }: StoreShipsProps) {
   const setDetailView = useGameState((s) => s.setDetailView);
   const [open, setOpen] = useState(false);
 
-  const counts = [
-    docked.length > 0 && `${docked.length} docked`,
-    inbound.length > 0 && `${inbound.length} inbound`,
-  ].filter(Boolean);
-  const hasShips = counts.length > 0;
+  const hasShips = docked.length + inbound.length > 0;
 
   return (
     <div className="mt-3 border-y border-apxm-surface">
@@ -38,7 +34,10 @@ export function StoreShips({ storeId, canLoad, onLoad }: StoreShipsProps) {
       >
         {hasShips && <span aria-hidden>{open ? '▼' : '▶'}</span>}
         <span>SHIPS</span>
-        <span className="ml-auto">{hasShips ? counts.join(' · ') : 'none here'}</span>
+        <span className="ml-auto">
+          {docked.length} docked
+          {inbound.length > 0 && ` · ${inbound.length} inbound`}
+        </span>
       </button>
       {hasShips && open && (
         <ul className="max-h-36 overflow-y-auto">
