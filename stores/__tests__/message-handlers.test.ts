@@ -116,7 +116,7 @@ describe('message-handlers', () => {
     // Populate the three ACT-engine stores (not covered by clearAllEntityStores).
     function populateActStores(): void {
       useWarehouseStore.getState().setWarehouses([
-        { warehouseId: 'w1', storeId: 's1', systemNaturalId: 'CI', stationNaturalId: 'CI1', planetNaturalId: null },
+        { warehouseId: 'w1', name: 'Warehouse', storeId: 's1', systemNaturalId: 'CI', stationNaturalId: 'CI1', planetNaturalId: null },
       ]);
       useExchangeStore.getState().setExchange('CI1', 'BEN');
       useCxobStore.getState().setOrderBook('RAT.CI1', {
@@ -869,6 +869,7 @@ describe('message-handlers', () => {
       const loc = useWarehouseStore.getState().getByEntityNaturalId('CI1');
       expect(loc).toEqual({
         warehouseId: 'w1',
+        name: 'CI1',
         storeId: 'store-1',
         systemNaturalId: 'CI',
         stationNaturalId: 'CI1',
@@ -885,7 +886,7 @@ describe('message-handlers', () => {
             address: {
               lines: [
                 { type: 'SYSTEM', entity: { naturalId: 'ZV-307' } },
-                { type: 'PLANET', entity: { naturalId: 'ZV-307b' } },
+                { type: 'PLANET', entity: { naturalId: 'ZV-307b', name: 'Montem' } },
               ],
             },
           },
@@ -894,6 +895,7 @@ describe('message-handlers', () => {
 
       const loc = useWarehouseStore.getState().getByPlanet('ZV-307b');
       expect(loc?.warehouseId).toBe('w-planet');
+      expect(loc?.name).toBe('Montem');
       expect(loc?.stationNaturalId).toBeNull();
     });
 

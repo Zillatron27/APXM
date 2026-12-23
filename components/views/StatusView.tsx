@@ -9,6 +9,7 @@ import {
   DragHandle,
   useStatusReorder,
 } from '../status';
+import { InventoriesPanel } from '../inventories';
 import { useSettingsStore, type StatusPanelId } from '../../stores/settings';
 import { reconcileOrder } from '../status/reorder-utils';
 
@@ -18,6 +19,7 @@ const PANELS: Record<StatusPanelId, (handle: ReactNode) => ReactNode> = {
   fleet: (handle) => <FleetMiniList handle={handle} />,
   contracts: (handle) => <ContractsMiniList handle={handle} />,
   empire: (handle) => <EmpireBurnPanel handle={handle} />,
+  inventories: (handle) => <InventoriesPanel handle={handle} />,
 };
 
 export function StatusView() {

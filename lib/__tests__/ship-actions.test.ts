@@ -641,7 +641,7 @@ describe('runShipLoadCargo', () => {
     const { ship } = seedLoadWorld();
     const second = useStorageStore.getState().getById('store-b')!;
     useWarehouseStore.getState().setWarehouses([
-      { warehouseId: 'wh-1', storeId: 'store-b', systemNaturalId: 'MORIA', stationNaturalId: null, planetNaturalId: 'MONTEM' },
+      { warehouseId: 'wh-1', name: 'Warehouse', storeId: 'store-b', systemNaturalId: 'MORIA', stationNaturalId: null, planetNaturalId: 'MONTEM' },
     ]);
     useStorageStore.getState().setOne({ ...second, type: 'WAREHOUSE_STORE', addressableId: 'wh-1', items: [fuelItem('RAT', 800)] });
     const records: TransferRecord[] = [];

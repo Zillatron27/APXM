@@ -7,6 +7,8 @@ interface PanelProps {
   code?: string;
   /** Optional "view all" drill action, rendered as a mono link at the titlebar's right. */
   onViewAll?: () => void;
+  /** Optional close action, rendered as ✕ at the titlebar's right (full views). */
+  onClose?: () => void;
   /** Optional drag handle, rendered at the titlebar's right edge (Status tab only). */
   handle?: ReactNode;
   /** When set, the titlebar gains a chevron that toggles the body via onToggleCollapse. */
@@ -32,6 +34,7 @@ export function Panel({
   title,
   code,
   onViewAll,
+  onClose,
   handle,
   collapsible = false,
   collapsed = false,
@@ -78,6 +81,15 @@ export function Panel({
             className="font-mono text-[10px] tracking-wider uppercase text-apxm-muted hover:text-apxm-text px-1"
           >
             View&nbsp;all
+          </button>
+        )}
+        {onClose && (
+          <button
+            onClick={onClose}
+            aria-label={`Close ${title}`}
+            className="-mr-3 h-full min-w-11 text-apxm-muted hover:text-apxm-text"
+          >
+            ✕
           </button>
         )}
         {handle}

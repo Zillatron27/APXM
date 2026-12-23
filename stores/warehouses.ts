@@ -14,6 +14,8 @@ import { create } from 'zustand';
 
 export interface WarehouseLocation {
   warehouseId: string;
+  /** Display name: the planet's name, or the station code at an exchange. */
+  name: string;
   /** May be '' when the wire message carried no resolvable store id — the
    *  consumer must then cross-reference via Store.addressableId. */
   storeId: string;

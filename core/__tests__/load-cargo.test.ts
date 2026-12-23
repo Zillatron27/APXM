@@ -61,7 +61,7 @@ function seed(opts: { holdFreeWeight?: number; holdFreeVolume?: number } = {}) {
 function seedBaseAndWarehouse(baseStock: number, warehouseStock: number) {
   const { ship, site, hold } = seed();
   useWarehouseStore.getState().setWarehouses([
-    { warehouseId: 'wh-1', storeId: 'ws-1', systemNaturalId: 'MORIA', stationNaturalId: null, planetNaturalId: 'MONTEM' },
+    { warehouseId: 'wh-1', name: 'Warehouse', storeId: 'ws-1', systemNaturalId: 'MORIA', stationNaturalId: null, planetNaturalId: 'MONTEM' },
   ]);
   const base = createTestStorage({
     id: 'store-base',
@@ -93,7 +93,7 @@ describe('listLoadableMaterials', () => {
   ])('warehouse on %s: offered only from the same planet', (_where, planetNaturalId, offered) => {
     const { ship, hold } = seed();
     useWarehouseStore.getState().setWarehouses([
-      { warehouseId: 'wh-1', storeId: 'ws-1', systemNaturalId: 'MORIA', stationNaturalId: null, planetNaturalId },
+      { warehouseId: 'wh-1', name: 'Warehouse', storeId: 'ws-1', systemNaturalId: 'MORIA', stationNaturalId: null, planetNaturalId },
     ]);
     const warehouse = createTestStorage({
       id: 'ws-1',

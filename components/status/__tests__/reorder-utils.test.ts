@@ -1,13 +1,19 @@
 import { describe, it, expect } from 'vitest';
-import { reconcileOrder, applyReorder } from '../reorder-utils';
+import { applyReorder, reconcileOrder } from '../reorder-utils';
 
 describe('reconcileOrder', () => {
   it('returns the canonical order for an empty/default input', () => {
-    expect(reconcileOrder([])).toEqual(['bases', 'fleet', 'contracts', 'empire']);
+    expect(reconcileOrder([])).toEqual([
+      'bases',
+      'fleet',
+      'contracts',
+      'empire',
+      'inventories',
+    ]);
   });
 
   it('preserves a valid saved order', () => {
-    const saved = ['fleet', 'empire', 'contracts', 'bases'];
+    const saved = ['fleet', 'inventories', 'empire', 'contracts', 'bases'];
     expect(reconcileOrder(saved)).toEqual(saved);
   });
 
@@ -18,6 +24,7 @@ describe('reconcileOrder', () => {
       // appended in canonical order
       'contracts',
       'empire',
+      'inventories',
     ]);
   });
 
@@ -27,11 +34,18 @@ describe('reconcileOrder', () => {
       'bases',
       'contracts',
       'empire',
+      'inventories',
     ]);
   });
 
   it('appends known panels missing from a stale saved order (no migration needed)', () => {
-    expect(reconcileOrder(['fleet', 'bases'])).toEqual(['fleet', 'bases', 'contracts', 'empire']);
+    expect(reconcileOrder(['fleet', 'bases'])).toEqual([
+      'fleet',
+      'bases',
+      'contracts',
+      'empire',
+      'inventories',
+    ]);
   });
 
   it('dedupes a corrupted saved order (a repeated id must not render a panel twice)', () => {
@@ -40,6 +54,7 @@ describe('reconcileOrder', () => {
       'bases',
       'contracts',
       'empire',
+      'inventories',
     ]);
   });
 });

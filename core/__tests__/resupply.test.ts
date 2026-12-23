@@ -286,7 +286,7 @@ describe('store-reading entry points', () => {
       .setOne(createStorageWithItems('wh-1', [{ ticker: 'RAT', amount: 25 }], 'WAREHOUSE_STORE'));
     useWarehouseStore.getState().setWarehouses([
       {
-        warehouseId: 'wh-1',
+        warehouseId: 'wh-1', name: 'Warehouse',
         storeId: '',
         systemNaturalId: 'MORIA',
         stationNaturalId: null,

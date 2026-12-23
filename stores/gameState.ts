@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { Urgency } from '../core/burn';
+import type { InventoryType } from '../core/inventories';
 
 /**
  * UI-related game state.
@@ -18,6 +19,7 @@ export type TabId = 'status' | 'fleet' | 'bases' | 'contracts' | 'settings';
 export type BurnFilter = Exclude<Urgency, 'surplus'> | 'all';
 export type FleetFilter = 'idle' | 'in-transit' | 'all';
 export type ContractFilter = 'pending' | 'closed' | 'fulfilled' | 'all';
+export type InventoryFilter = InventoryType | 'all';
 
 /**
  * A drill-down detail screen presented over the current tab as a slide-up
@@ -73,6 +75,7 @@ interface GameState {
   burnFilters: ReadonlySet<BurnFilter>;
   fleetFilters: ReadonlySet<FleetFilter>;
   contractFilters: ReadonlySet<ContractFilter>;
+  inventoryFilters: ReadonlySet<InventoryFilter>;
   // The active drill-down sheet, or null when none is open. Session-scoped.
   detailView: DetailView | null;
   /** True while a driven APEX action waits for the user's CONFIRM tap in
@@ -90,15 +93,20 @@ interface GameState {
    *  free so an alert's tap-through can open its target sheet over the list.
    *  Session-scoped. */
   alertsViewOpen: boolean;
+  /** True while the full inventories list replaces the active tab's content,
+   *  for the same reason. Notifications show over it. Session-scoped. */
+  inventoriesViewOpen: boolean;
   setApexVisible: (visible: boolean) => void;
   setActiveTab: (tab: TabId) => void;
   setDetailView: (view: DetailView | null) => void;
   setActConfirmPending: (pending: boolean) => void;
   setActionInFlight: (inFlight: boolean) => void;
   setAlertsViewOpen: (open: boolean) => void;
+  setInventoriesViewOpen: (open: boolean) => void;
   toggleBurnFilter: (filter: BurnFilter) => void;
   toggleFleetFilter: (filter: FleetFilter) => void;
   toggleContractFilter: (filter: ContractFilter) => void;
+  toggleInventoryFilter: (filter: InventoryFilter) => void;
 }
 
 export const useGameState = create<GameState>((set) => ({
@@ -107,19 +115,22 @@ export const useGameState = create<GameState>((set) => ({
   burnFilters: new Set<BurnFilter>(['all']),
   fleetFilters: new Set<FleetFilter>(['all']),
   contractFilters: new Set<ContractFilter>(['all']),
+  inventoryFilters: new Set<InventoryFilter>(['all']),
   detailView: null,
   actConfirmPending: false,
   actionInFlight: false,
   alertsViewOpen: false,
+  inventoriesViewOpen: false,
   setApexVisible: (apexVisible) => set({ apexVisible }),
-  // A tab tap is also the way out of the Notifications view: the tab bar
-  // stays visible beneath it, so leaving it open would show a tab lit for
+  // A tab tap is also the way out of the full views: the tab bar stays
+  // visible beneath them, so leaving one open would show a tab lit for
   // content that isn't on screen.
-  setActiveTab: (activeTab) => set({ activeTab, alertsViewOpen: false }),
+  setActiveTab: (activeTab) => set({ activeTab, alertsViewOpen: false, inventoriesViewOpen: false }),
   setDetailView: (detailView) => set({ detailView }),
   setActConfirmPending: (actConfirmPending) => set({ actConfirmPending }),
   setActionInFlight: (actionInFlight) => set({ actionInFlight }),
   setAlertsViewOpen: (alertsViewOpen) => set({ alertsViewOpen }),
+  setInventoriesViewOpen: (inventoriesViewOpen) => set({ inventoriesViewOpen }),
   toggleBurnFilter: (filter) =>
     set((state) => ({
       burnFilters: toggleFilterSelection(state.burnFilters, filter),
@@ -131,5 +142,9 @@ export const useGameState = create<GameState>((set) => ({
   toggleContractFilter: (filter) =>
     set((state) => ({
       contractFilters: toggleFilterSelection(state.contractFilters, filter),
+    })),
+  toggleInventoryFilter: (filter) =>
+    set((state) => ({
+      inventoryFilters: toggleFilterSelection(state.inventoryFilters, filter),
     })),
 }));

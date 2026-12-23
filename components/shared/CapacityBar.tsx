@@ -28,6 +28,7 @@ function describe(label: string, fill: StoreFill): string {
 /**
  * Thin bar for how full a store is: solid for what is there now, faint for
  * inbound cargo, with the state always spelled out so colour is never alone.
+ * Label and status have fixed widths so bars line up down a list.
  */
 export function CapacityBar({ label, fill }: CapacityBarProps) {
   const now = Math.min(fill.ratio, 1) * 100;
@@ -44,12 +45,12 @@ export function CapacityBar({ label, fill }: CapacityBarProps) {
       aria-label={describe(label, fill)}
       className="flex min-w-0 items-center gap-1.5 whitespace-nowrap font-mono text-[10px]"
     >
-      <span className="text-apxm-text/70">{label}</span>
+      <span className="w-[3ch] text-apxm-text/70">{label}</span>
       <div className="flex h-2 min-w-0 flex-1 overflow-hidden rounded-sm bg-apxm-bg">
         <div className={barColor} style={{ width: `${now}%` }} />
         <div className={`${barColor} opacity-40`} style={{ width: `${inbound}%` }} />
       </div>
-      <span className={`tabular-nums ${textColor}`}>{statusText(fill)}</span>
+      <span className={`min-w-[7ch] text-right tabular-nums ${textColor}`}>{statusText(fill)}</span>
     </div>
   );
 }
