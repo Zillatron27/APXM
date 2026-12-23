@@ -12,12 +12,18 @@ import { atSameLocation } from '../lib/act/actions/utils';
 import type { MaterialInfo } from '../stores/reference';
 import { stockOf } from './refuel';
 
+/**
+ * Where stock sits, in the game's own terms: base inventory or warehouse.
+ * SHIP is the hold or tank of another of your ships at the same place.
+ */
+export type CargoSource = 'INV' | 'WAR' | 'SHIP';
+
 export interface LoadableMaterial {
   ticker: string;
   /** FIO camelCase name — display via toDisplayName / material lookup. */
   name: string;
   sourceStoreId: string;
-  sourceLabel: string;
+  source: CargoSource;
   stock: number;
   /** Units that fit the hold ALONE (per-row cap; the combined fit across a
    *  multi-material pick is validated separately). */
@@ -26,20 +32,23 @@ export interface LoadableMaterial {
 
 export interface LoadPick {
   ticker: string;
+  sourceStoreId: string;
   amount: number;
 }
 
+export type ValidatedPick = LoadPick & { name: string; source: CargoSource };
+
 export type ValidatedLoad =
-  | { ok: true; picks: { ticker: string; name: string; amount: number; sourceStoreId: string }[] }
+  | { ok: true; picks: ValidatedPick[] }
   | { ok: false; reason: string };
 
 export type LoadableList =
   | { available: true; materials: LoadableMaterial[]; freeWeight: number; freeVolume: number }
   | { available: false; reason: 'no-hold' | 'hold-full' | 'nothing-loadable' | 'no-reference-data' };
 
-function storeLabel(store: PrunApi.Store): string {
-  if (store.name) return store.name;
-  return store.type === 'WAREHOUSE_STORE' ? 'warehouse' : 'base storage';
+function cargoSource(store: PrunApi.Store): CargoSource {
+  if (store.type === 'STORE') return 'INV';
+  return store.type === 'WAREHOUSE_STORE' ? 'WAR' : 'SHIP';
 }
 
 function localSourceStores(ship: PrunApi.Ship, allStores: PrunApi.Store[]): PrunApi.Store[] {
@@ -50,9 +59,9 @@ function localSourceStores(ship: PrunApi.Ship, allStores: PrunApi.Store[]): Prun
 }
 
 /**
- * Every material available to load: per ticker, the local store with the
- * largest stock wins (the refuel source rule), and maxUnits is the fit of
- * that material alone — min(stock, weight fit, volume fit).
+ * Every material available to load, one entry per store holding it: base and
+ * warehouse stock load separately, so the user picks from either or both.
+ * maxUnits is the fit of that entry alone — min(stock, weight fit, volume fit).
  */
 export function listLoadableMaterials(
   ship: PrunApi.Ship,
@@ -65,25 +74,19 @@ export function listLoadableMaterials(
   const freeVolume = hold.volumeCapacity - hold.volumeLoad;
   if (freeWeight <= 0 || freeVolume <= 0) return { available: false, reason: 'hold-full' };
 
-  // Best source per ticker: largest stock wins.
-  const bestByTicker = new Map<string, { store: PrunApi.Store; stock: number }>();
-  let sawAnyStock = false;
+  const sources: { ticker: string; store: PrunApi.Store; stock: number }[] = [];
   let sawUnknownMaterial = false;
   for (const store of localSourceStores(ship, allStores)) {
-    for (const item of store.items) {
-      if (item.type !== 'INVENTORY' || !item.quantity) continue;
-      const ticker = item.quantity.material.ticker;
+    const tickers = new Set(store.items.flatMap((item) => item.quantity?.material.ticker ?? []));
+    for (const ticker of tickers) {
       const stock = stockOf(store, ticker);
-      if (stock <= 0) continue;
-      sawAnyStock = true;
-      const best = bestByTicker.get(ticker);
-      if (!best || stock > best.stock) bestByTicker.set(ticker, { store, stock });
+      if (stock > 0) sources.push({ ticker, store, stock });
     }
   }
-  if (!sawAnyStock) return { available: false, reason: 'nothing-loadable' };
+  if (sources.length === 0) return { available: false, reason: 'nothing-loadable' };
 
   const materials: LoadableMaterial[] = [];
-  for (const [ticker, { store, stock }] of bestByTicker) {
+  for (const { ticker, store, stock } of sources) {
     const mat = getMaterial(ticker);
     if (!mat) {
       sawUnknownMaterial = true;
@@ -100,7 +103,7 @@ export function listLoadableMaterials(
       ticker,
       name: mat.name,
       sourceStoreId: store.id,
-      sourceLabel: storeLabel(store),
+      source: cargoSource(store),
       stock,
       maxUnits,
     });
@@ -110,7 +113,9 @@ export function listLoadableMaterials(
     // missing (can't compute fit) or nothing fits the remaining space.
     return { available: false, reason: sawUnknownMaterial ? 'no-reference-data' : 'hold-full' };
   }
-  materials.sort((a, b) => a.ticker.localeCompare(b.ticker));
+  materials.sort(
+    (a, b) => a.ticker.localeCompare(b.ticker) || a.source.localeCompare(b.source)
+  );
   return { available: true, materials, freeWeight, freeVolume };
 }
 
@@ -134,15 +139,23 @@ export function validateLoadPicks(
 
   let weight = 0;
   let volume = 0;
-  const validated: { ticker: string; name: string; amount: number; sourceStoreId: string }[] = [];
+  const validated: ValidatedPick[] = [];
   for (const pick of active) {
-    const row = list.materials.find((m) => m.ticker === pick.ticker);
+    const row = list.materials.find(
+      (m) => m.ticker === pick.ticker && m.sourceStoreId === pick.sourceStoreId
+    );
     const mat = getMaterial(pick.ticker);
     if (!row || !mat) return { ok: false, reason: `${pick.ticker} is no longer available here` };
     const amount = Math.min(pick.amount, row.stock);
     weight += amount * mat.weight;
     volume += amount * mat.volume;
-    validated.push({ ticker: pick.ticker, name: row.name, amount, sourceStoreId: row.sourceStoreId });
+    validated.push({
+      ticker: pick.ticker,
+      name: row.name,
+      amount,
+      sourceStoreId: row.sourceStoreId,
+      source: row.source,
+    });
   }
   if (weight > list.freeWeight || volume > list.freeVolume) {
     return { ok: false, reason: 'Selection exceeds the hold capacity' };

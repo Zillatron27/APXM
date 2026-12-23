@@ -9,6 +9,7 @@ import {
   useSitesStore,
 } from '../../../stores/entities';
 import { useMaterialsStore } from '../../../stores/reference';
+import { useWarehouseStore } from '../../../stores/warehouses';
 import {
   createTestShip,
   createTestFlight,
@@ -265,6 +266,34 @@ describe('ShipDetailView load-cargo gating and picker', () => {
       /load selected/i.test(b.textContent ?? '')
     );
     expect(loadSelected?.disabled).toBe(false);
+  });
+
+  it('gives a material held in two stores a row each, with separate amounts', () => {
+    const id = seedShipWithLoadables();
+    const base = useStorageStore
+      .getState()
+      .getAll()
+      .find((st) => st.type === 'STORE')!;
+    useWarehouseStore.getState().setWarehouses([
+      { warehouseId: 'wh-1', storeId: 'second-store', systemNaturalId: 'MORIA', stationNaturalId: null, planetNaturalId: 'MONTEM' },
+    ]);
+    useStorageStore.getState().setMany([
+      { ...base, items: [loadableItem('RAT', 300)] },
+      { ...base, id: 'second-store', type: 'WAREHOUSE_STORE', addressableId: 'wh-1', items: [loadableItem('RAT', 40)] },
+    ]);
+    renderSheet(id);
+    act(() => loadButton()!.click());
+
+    const amount = (source: string) =>
+      container.querySelector<HTMLInputElement>(`input[aria-label="RAT amount from ${source}"]`)!;
+    const warehouseRow = amount('WAR').parentElement!;
+    const max = Array.from(warehouseRow.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'MAX'
+    )!;
+    act(() => max.click());
+
+    expect(Number(amount('WAR').value)).toBeGreaterThan(0);
+    expect(amount('INV').value).toBe('');
   });
 
   it('disables LOAD CARGO with a reason when nothing is loadable', () => {

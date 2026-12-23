@@ -57,6 +57,29 @@ function seed(opts: { holdFreeWeight?: number; holdFreeVolume?: number } = {}) {
   return { ship, site, hold };
 }
 
+/** RAT in both the base store and a warehouse on the ship's planet. */
+function seedBaseAndWarehouse(baseStock: number, warehouseStock: number) {
+  const { ship, site, hold } = seed();
+  useWarehouseStore.getState().setWarehouses([
+    { warehouseId: 'wh-1', storeId: 'ws-1', systemNaturalId: 'MORIA', stationNaturalId: null, planetNaturalId: 'MONTEM' },
+  ]);
+  const base = createTestStorage({
+    id: 'store-base',
+    name: null,
+    addressableId: site.siteId,
+    type: 'STORE',
+    items: [item('RAT', baseStock)],
+  });
+  const warehouse = createTestStorage({
+    id: 'ws-1',
+    name: null,
+    addressableId: 'wh-1',
+    type: 'WAREHOUSE_STORE',
+    items: [item('RAT', warehouseStock)],
+  });
+  return { ship, hold, base, warehouse };
+}
+
 beforeEach(() => {
   useShipsStore.getState().clear();
   useSitesStore.getState().clear();
@@ -88,7 +111,7 @@ describe('listLoadableMaterials', () => {
     }
     expect(list).toMatchObject({
       available: true,
-      materials: [{ ticker: 'RAT', sourceStoreId: 'ws-1', sourceLabel: 'warehouse', stock: 50 }],
+      materials: [{ ticker: 'RAT', sourceStoreId: 'ws-1', source: 'WAR', stock: 50 }],
     });
   });
 
@@ -123,22 +146,32 @@ describe('listLoadableMaterials', () => {
     expect(rat?.maxUnits).toBe(100); // volume-bound: floor(100/1)
   });
 
-  it('per ticker, the largest local stock wins as the source', () => {
-    const { ship, site, hold } = seed();
-    const small = createTestStorage({
-      id: 'store-small',
-      addressableId: site.siteId,
-      type: 'STORE',
-      items: [item('RAT', 50)],
+  it('lists a material once per store holding it, each with its own stock', () => {
+    const { ship, hold, base, warehouse } = seedBaseAndWarehouse(50, 500);
+    const list = listLoadableMaterials(ship, [hold, warehouse, base], getMaterial);
+    expect(list).toMatchObject({
+      available: true,
+      materials: [
+        { ticker: 'RAT', sourceStoreId: 'store-base', source: 'INV', stock: 50, maxUnits: 50 },
+        { ticker: 'RAT', sourceStoreId: 'ws-1', source: 'WAR', stock: 500, maxUnits: 100 },
+      ],
     });
-    const big = createTestStorage({
-      id: 'store-big',
-      addressableId: site.siteId,
-      type: 'STORE',
-      items: [item('RAT', 500)],
+  });
+
+  it("does not pass another docked ship's stock off as base inventory", () => {
+    const { ship, hold } = seed();
+    const other = createTestShip({ id: 'ship-2', address: ship.address });
+    useShipsStore.getState().setAll([ship, other]);
+    const otherHold = createTestStorage({
+      id: 'other-hold',
+      addressableId: other.id,
+      type: 'SHIP_STORE',
+      items: [item('RAT', 20)],
     });
-    const list = listLoadableMaterials(ship, [hold, small, big], getMaterial);
-    expect(list.available && list.materials[0].sourceStoreId).toBe('store-big');
+    expect(listLoadableMaterials(ship, [hold, otherHold], getMaterial)).toMatchObject({
+      available: true,
+      materials: [{ ticker: 'RAT', source: 'SHIP' }],
+    });
   });
 
   it('excludes SHIPMENT items (contract goods are not free stock)', () => {
@@ -177,6 +210,40 @@ describe('listLoadableMaterials', () => {
 });
 
 describe('validateLoadPicks', () => {
+  it('takes the same material from two stores, each capped to its own stock', () => {
+    const { ship, hold, base, warehouse } = seedBaseAndWarehouse(20, 500);
+    const result = validateLoadPicks(
+      [
+        { ticker: 'RAT', sourceStoreId: 'store-base', amount: 30 },
+        { ticker: 'RAT', sourceStoreId: 'ws-1', amount: 40 },
+      ],
+      ship,
+      [hold, base, warehouse],
+      getMaterial
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      picks: [
+        { sourceStoreId: 'store-base', amount: 20 },
+        { sourceStoreId: 'ws-1', amount: 40 },
+      ],
+    });
+  });
+
+  it('counts both stores against the hold', () => {
+    const { ship, hold, base, warehouse } = seedBaseAndWarehouse(500, 500);
+    const result = validateLoadPicks(
+      [
+        { ticker: 'RAT', sourceStoreId: 'store-base', amount: 60 },
+        { ticker: 'RAT', sourceStoreId: 'ws-1', amount: 60 },
+      ],
+      ship,
+      [hold, base, warehouse],
+      getMaterial
+    );
+    expect(result).toMatchObject({ ok: false, reason: 'Selection exceeds the hold capacity' });
+  });
+
   it('accepts a fitting batch and resolves names + sources', () => {
     const { ship, site, hold } = seed();
     const base = createTestStorage({
@@ -187,8 +254,8 @@ describe('validateLoadPicks', () => {
     });
     const result = validateLoadPicks(
       [
-        { ticker: 'FE', amount: 5 },
-        { ticker: 'RAT', amount: 30 },
+        { ticker: 'FE', sourceStoreId: 'store-base', amount: 5 },
+        { ticker: 'RAT', sourceStoreId: 'store-base', amount: 30 },
       ],
       ship,
       [hold, base],
@@ -214,8 +281,8 @@ describe('validateLoadPicks', () => {
     // weight: 12 FE (93.6) + 40 RAT (8) = 101.6 > 100.
     const result = validateLoadPicks(
       [
-        { ticker: 'FE', amount: 12 },
-        { ticker: 'RAT', amount: 40 },
+        { ticker: 'FE', sourceStoreId: 'store-base', amount: 12 },
+        { ticker: 'RAT', sourceStoreId: 'store-base', amount: 40 },
       ],
       ship,
       [hold, base],
@@ -233,7 +300,7 @@ describe('validateLoadPicks', () => {
       items: [item('RAT', 100)],
     });
     const result = validateLoadPicks(
-      [{ ticker: 'FE', amount: 5 }],
+      [{ ticker: 'FE', sourceStoreId: 'store-base', amount: 5 }],
       ship,
       [hold, base],
       getMaterial
@@ -251,7 +318,7 @@ describe('validateLoadPicks', () => {
       items: [item('RAT', 25)],
     });
     const result = validateLoadPicks(
-      [{ ticker: 'RAT', amount: 80 }],
+      [{ ticker: 'RAT', sourceStoreId: 'store-base', amount: 80 }],
       ship,
       [hold, base],
       getMaterial
