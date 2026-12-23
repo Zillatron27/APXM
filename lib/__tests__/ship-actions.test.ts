@@ -620,8 +620,8 @@ describe('runShipLoadCargo', () => {
     installLoadFixture({ holdId: ship.idShipStore, records });
 
     const result = await runShipLoadCargo(ship.id, [
-      { ticker: 'RAT', amount: 100 },
-      { ticker: 'DW', amount: 200 },
+      { ticker: 'RAT', sourceStoreId: 'store-a', amount: 100 },
+      { ticker: 'DW', sourceStoreId: 'store-b', amount: 200 },
     ]);
 
     expect(result).toEqual({ ok: true, loaded: ['RAT', 'DW'] });
@@ -636,6 +636,27 @@ describe('runShipLoadCargo', () => {
     expect(closeMobileBuffer).toHaveBeenCalledTimes(2);
   });
 
+  it('loads one material from two stores and names each source in the report', async () => {
+    const { ship } = seedLoadWorld();
+    const second = useStorageStore.getState().getById('store-b')!;
+    useStorageStore.getState().setOne({ ...second, name: 'Second', items: [fuelItem('RAT', 800)] });
+    const first = useStorageStore.getState().getById('store-a')!;
+    useStorageStore.getState().setOne({ ...first, name: 'First' });
+    const records: TransferRecord[] = [];
+    installLoadFixture({ holdId: ship.idShipStore, records });
+
+    const result = await runShipLoadCargo(ship.id, [
+      { ticker: 'RAT', sourceStoreId: 'store-a', amount: 100 },
+      { ticker: 'RAT', sourceStoreId: 'store-b', amount: 200 },
+    ]);
+
+    expect(result).toEqual({ ok: true, loaded: ['RAT (First)', 'RAT (Second)'] });
+    expect(records).toEqual([
+      { source: 'store-a', material: 'Basic Rations', amount: '100' },
+      { source: 'store-b', material: 'Basic Rations', amount: '200' },
+    ]);
+  });
+
   it('stops on a mid-run failure and reports what already loaded', async () => {
     const { ship } = seedLoadWorld();
     const records: TransferRecord[] = [];
@@ -645,8 +666,8 @@ describe('runShipLoadCargo', () => {
     vi.useFakeTimers();
     try {
       const pending = runShipLoadCargo(ship.id, [
-        { ticker: 'RAT', amount: 100 },
-        { ticker: 'DW', amount: 200 },
+        { ticker: 'RAT', sourceStoreId: 'store-a', amount: 100 },
+        { ticker: 'DW', sourceStoreId: 'store-b', amount: 200 },
       ]);
       await vi.advanceTimersByTimeAsync(15000);
       const result = await pending;
@@ -676,8 +697,8 @@ describe('runShipLoadCargo', () => {
     installLoadFixture({ holdId: ship.idShipStore, records });
 
     const result = await runShipLoadCargo(ship.id, [
-      { ticker: 'RAT', amount: 100 },
-      { ticker: 'DW', amount: 200 },
+      { ticker: 'RAT', sourceStoreId: 'store-a', amount: 100 },
+      { ticker: 'DW', sourceStoreId: 'store-b', amount: 200 },
     ]);
 
     expect(result.ok).toBe(false);
@@ -690,7 +711,7 @@ describe('runShipLoadCargo', () => {
     const records: TransferRecord[] = [];
     installLoadFixture({ holdId: ship.idShipStore, records });
 
-    const batch = runShipLoadCargo(ship.id, [{ ticker: 'RAT', amount: 100 }]);
+    const batch = runShipLoadCargo(ship.id, [{ ticker: 'RAT', sourceStoreId: 'store-a', amount: 100 }]);
     const concurrent = await runShipUnload('AVI-063I6');
 
     expect(concurrent).toEqual({ ok: false, error: 'Another action is already running' });

@@ -13,7 +13,7 @@ import { acquireActionLock, releaseActionLock } from './act/action-lock';
 import { isApexButtonDisabled } from './act/apex-button';
 import { runTransfer } from './act/transfer-modal';
 import { planRefuel, FUEL_TICKER, type FuelTank } from '../core/refuel';
-import { validateLoadPicks, type LoadPick } from '../core/load-cargo';
+import { validateLoadPicks, type LoadPick, type ValidatedPick } from '../core/load-cargo';
 import { useSettingsStore } from '../stores/settings';
 import { useGameState } from '../stores/gameState';
 import { useShipsStore, useStorageStore } from '../stores/entities';
@@ -147,6 +147,7 @@ export async function runShipRefuel(shipId: string, tank: FuelTank): Promise<Shi
 }
 
 export type LoadCargoResult =
+  /** Tickers, with the source added where one was loaded from two stores. */
   | { ok: true; loaded: string[] }
   | {
       ok: false;
@@ -157,8 +158,8 @@ export type LoadCargoResult =
     };
 
 /**
- * Batch cargo load: for each source store (per-material largest-stock pick,
- * validated at act time), open its INV buffer once and run one transfer
+ * Batch cargo load: for each source store the user picked from (validated at
+ * act time), open its INV buffer once and run one transfer
  * wizard per material into the ship's cargo hold. Stops on the first failure
  * — no ploughing on — and reports what already transferred. One lock for the
  * whole batch; the user's LOAD tap is the commit for all of it.
@@ -184,7 +185,12 @@ export async function runShipLoadCargo(
     );
     if (!validated.ok) return { ok: false, error: validated.reason, loaded };
 
-    const bySource = new Map<string, typeof validated.picks>();
+    const describePick = (pick: ValidatedPick) =>
+      validated.picks.filter((p) => p.ticker === pick.ticker).length > 1
+        ? `${pick.ticker} (${pick.sourceLabel})`
+        : pick.ticker;
+
+    const bySource = new Map<string, ValidatedPick[]>();
     for (const pick of validated.picks) {
       const group = bySource.get(pick.sourceStoreId) ?? [];
       group.push(pick);
@@ -211,9 +217,9 @@ export async function runShipLoadCargo(
             amount: pick.amount,
           });
           if (!result.ok) {
-            return { ok: false, error: `${pick.ticker}: ${result.error}`, loaded };
+            return { ok: false, error: `${describePick(pick)}: ${result.error}`, loaded };
           }
-          loaded.push(pick.ticker);
+          loaded.push(describePick(pick));
         }
       } finally {
         await closeMobileBuffer();

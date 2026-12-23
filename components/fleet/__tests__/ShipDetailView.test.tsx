@@ -267,6 +267,31 @@ describe('ShipDetailView load-cargo gating and picker', () => {
     expect(loadSelected?.disabled).toBe(false);
   });
 
+  it('gives a material held in two stores a row each, with separate amounts', () => {
+    const id = seedShipWithLoadables();
+    const base = useStorageStore
+      .getState()
+      .getAll()
+      .find((st) => st.type === 'STORE')!;
+    useStorageStore.getState().setMany([
+      { ...base, name: 'First', items: [loadableItem('RAT', 300)] },
+      { ...base, id: 'second-store', name: 'Second', items: [loadableItem('RAT', 40)] },
+    ]);
+    renderSheet(id);
+    act(() => loadButton()!.click());
+
+    const amount = (source: string) =>
+      container.querySelector<HTMLInputElement>(`input[aria-label="RAT amount from ${source}"]`)!;
+    const secondRow = amount('Second').parentElement!;
+    const max = Array.from(secondRow.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'MAX'
+    )!;
+    act(() => max.click());
+
+    expect(Number(amount('Second').value)).toBeGreaterThan(0);
+    expect(amount('First').value).toBe('');
+  });
+
   it('disables LOAD CARGO with a reason when nothing is loadable', () => {
     const id = seedShip({ cargoLoad: 0 }); // no local stores seeded at all
     const html = renderSheet(id);
