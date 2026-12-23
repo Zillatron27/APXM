@@ -8,7 +8,9 @@ import { useSettingsStore } from '../../stores/settings';
 import { useGameState } from '../../stores/gameState';
 import { executeBufferRefresh, buildBufferCommand } from '../../lib/buffer-refresh';
 import { useSiteStaleness } from '../../hooks/useSiteStaleness';
+import { CapacityBar } from '../shared';
 import { BaseStatusTile, type TileTone } from './BaseStatusTile';
+import { useBaseStorageFill } from './useBaseStorageFill';
 import type { ProdStatus } from './useProdStatus';
 
 interface SiteBurnCardProps {
@@ -54,7 +56,7 @@ function DrillTile({
 
 /**
  * Card for a single site: name, staleness, refresh, and the BURN / REPAIR /
- * PROD status tiles. Each tile is a keycap that drills into its detail sheet
+ * PROD status tiles, over a line of storage and warehouse fill. Each tile is a keycap that drills into its detail sheet
  * (the burn breakdown that used to expand inline now lives in the burn sheet).
  */
 export function SiteBurnCard({ summary, repairAgeDays, prodStatus }: SiteBurnCardProps) {
@@ -62,6 +64,7 @@ export function SiteBurnCard({ summary, repairAgeDays, prodStatus }: SiteBurnCar
 
   const { text: stalenessText, colorClass: stalenessColor } = useSiteStaleness(siteId);
   const repairThresholds = useSettingsStore((s) => s.repairThresholds);
+  const { inventory, warehouse } = useBaseStorageFill(summary);
 
   const mode = useRefreshState((s) => s.mode);
   const siteStatus = useRefreshState((s) => s.siteStatus.get(siteId));
@@ -162,6 +165,13 @@ export function SiteBurnCard({ summary, repairAgeDays, prodStatus }: SiteBurnCar
           />
         </div>
       </div>
+
+      {(inventory || warehouse) && (
+        <div className="flex gap-4 px-3 pb-2">
+          {inventory && <CapacityBar label="INV" fill={inventory} />}
+          {warehouse && <CapacityBar label="WAR" fill={warehouse} />}
+        </div>
+      )}
     </div>
   );
 }
