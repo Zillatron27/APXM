@@ -1,6 +1,6 @@
 import { formatRelativeTime } from '../lib/format-time';
 import { useTick } from './useTick';
-import { useSiteSourceStore, type SiteSourceEntry } from '../stores/site-data-sources';
+import { deriveBurnEntry, useSiteSourceStore, type SiteSourceEntry } from '../stores/site-data-sources';
 import { useConnectionStore } from '../stores/connection';
 
 export interface StalenessResult {
@@ -64,11 +64,11 @@ export function deriveStaleness(
  * the indicator for other sites.
  */
 export function useSiteStaleness(siteId: string): StalenessResult {
-  const entry = useSiteSourceStore((s) => s.entries.get(siteId));
+  const sources = useSiteSourceStore((s) => s.entities.get(siteId));
   const sessionStale = useConnectionStore((s) => s.sessionStale);
 
   // Re-render every 30s to keep relative time fresh
   useTick(30000);
 
-  return deriveStaleness(entry, sessionStale);
+  return deriveStaleness(deriveBurnEntry(sources), sessionStale);
 }

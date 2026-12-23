@@ -1,80 +1,81 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
   useSiteSourceStore,
+  markBurnPart,
+  deriveBurnEntry,
+  deriveBurnEntries,
   deriveWeakestSource,
   deriveOldestUpdate,
   type SiteSourceEntry,
 } from '../site-data-sources';
 
-describe('site-data-sources store', () => {
+describe('markBurnPart', () => {
   beforeEach(() => {
     useSiteSourceStore.getState().clear();
   });
 
-  describe('markSite', () => {
-    it('sets source for one site', () => {
-      useSiteSourceStore.getState().markSite('site-1', 'fio', 1000);
+  it('records one part without touching the other', () => {
+    markBurnPart('workforce', ['site-1'], 'cache', 1000);
+    markBurnPart('production', ['site-1'], 'websocket', 2000);
 
-      const entry = useSiteSourceStore.getState().entries.get('site-1');
-      expect(entry).toEqual({ source: 'fio', updatedAt: 1000 });
-    });
-
-    it('overrides previous source for that site', () => {
-      useSiteSourceStore.getState().markSite('site-1', 'cache', 1000);
-      useSiteSourceStore.getState().markSite('site-1', 'websocket', 2000);
-
-      const entry = useSiteSourceStore.getState().entries.get('site-1');
-      expect(entry).toEqual({ source: 'websocket', updatedAt: 2000 });
-    });
-
-    it('does not affect other sites', () => {
-      useSiteSourceStore.getState().markSite('site-1', 'fio', 1000);
-      useSiteSourceStore.getState().markSite('site-2', 'websocket', 2000);
-
-      expect(useSiteSourceStore.getState().entries.get('site-1')?.source).toBe('fio');
-      expect(useSiteSourceStore.getState().entries.get('site-2')?.source).toBe('websocket');
-    });
-
-    it('defaults updatedAt to current time', () => {
-      const before = Date.now();
-      useSiteSourceStore.getState().markSite('site-1', 'websocket');
-      const after = Date.now();
-
-      const entry = useSiteSourceStore.getState().entries.get('site-1');
-      expect(entry!.updatedAt).toBeGreaterThanOrEqual(before);
-      expect(entry!.updatedAt).toBeLessThanOrEqual(after);
+    expect(useSiteSourceStore.getState().getById('site-1')).toEqual({
+      siteId: 'site-1',
+      workforce: { source: 'cache', updatedAt: 1000 },
+      production: { source: 'websocket', updatedAt: 2000 },
     });
   });
 
-  describe('markAllSites', () => {
-    it('sets source for all provided sites', () => {
-      useSiteSourceStore.getState().markAllSites(['site-1', 'site-2', 'site-3'], 'fio', 5000);
+  it('records every listed site and leaves the rest alone', () => {
+    markBurnPart('workforce', ['site-0'], 'cache', 1000);
+    markBurnPart('workforce', ['site-1', 'site-2'], 'fio', 3000);
 
-      const entries = useSiteSourceStore.getState().entries;
-      expect(entries.size).toBe(3);
-      expect(entries.get('site-1')).toEqual({ source: 'fio', updatedAt: 5000 });
-      expect(entries.get('site-2')).toEqual({ source: 'fio', updatedAt: 5000 });
-      expect(entries.get('site-3')).toEqual({ source: 'fio', updatedAt: 5000 });
-    });
-
-    it('preserves existing entries for unlisted sites', () => {
-      useSiteSourceStore.getState().markSite('site-0', 'cache', 1000);
-      useSiteSourceStore.getState().markAllSites(['site-1', 'site-2'], 'websocket', 3000);
-
-      expect(useSiteSourceStore.getState().entries.get('site-0')).toEqual({ source: 'cache', updatedAt: 1000 });
-      expect(useSiteSourceStore.getState().entries.size).toBe(3);
-    });
+    const { entities } = useSiteSourceStore.getState();
+    expect(entities.size).toBe(3);
+    expect(entities.get('site-0')?.workforce).toEqual({ source: 'cache', updatedAt: 1000 });
+    expect(entities.get('site-2')?.workforce).toEqual({ source: 'fio', updatedAt: 3000 });
   });
 
-  describe('clear', () => {
-    it('empties the map', () => {
-      useSiteSourceStore.getState().markAllSites(['site-1', 'site-2'], 'websocket', 1000);
-      expect(useSiteSourceStore.getState().entries.size).toBe(2);
+  it('keeps both parts when they arrive in the same message batch', () => {
+    useSiteSourceStore.beginBatch();
+    markBurnPart('workforce', ['site-1'], 'websocket', 1000);
+    markBurnPart('production', ['site-1'], 'websocket', 1001);
+    useSiteSourceStore.endBatch();
 
-      useSiteSourceStore.getState().clear();
+    const sources = useSiteSourceStore.getState().entities.get('site-1');
+    expect(sources?.workforce).toBeDefined();
+    expect(sources?.production).toBeDefined();
+  });
+});
 
-      expect(useSiteSourceStore.getState().entries.size).toBe(0);
-    });
+describe('deriveBurnEntry', () => {
+  it('is undefined until both parts have arrived', () => {
+    expect(deriveBurnEntry(undefined)).toBeUndefined();
+    expect(
+      deriveBurnEntry({ siteId: 's', workforce: { source: 'websocket', updatedAt: 1 } })
+    ).toBeUndefined();
+  });
+
+  it('takes the older time and the weaker source', () => {
+    expect(
+      deriveBurnEntry({
+        siteId: 's',
+        workforce: { source: 'websocket', updatedAt: 5000 },
+        production: { source: 'cache', updatedAt: 1000 },
+      })
+    ).toEqual({ source: 'cache', updatedAt: 1000 });
+  });
+});
+
+describe('deriveBurnEntries', () => {
+  it('leaves out bases with no complete burn data', () => {
+    const part = { source: 'websocket' as const, updatedAt: 1000 };
+    const entries = deriveBurnEntries(
+      new Map([
+        ['full', { siteId: 'full', workforce: part, production: part }],
+        ['half', { siteId: 'half', workforce: part }],
+      ])
+    );
+    expect([...entries.keys()]).toEqual(['full']);
   });
 });
 

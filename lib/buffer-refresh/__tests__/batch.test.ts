@@ -7,11 +7,13 @@ import {
   isActionInFlight,
 } from '../../act/action-lock';
 import { useRefreshState } from '../../../stores/refreshState';
+import { markBurnPart, useSiteSourceStore } from '../../../stores/site-data-sources';
 
 beforeEach(() => {
   document.body.innerHTML = '';
   releaseActionLock();
   useRefreshState.setState({ isRefreshing: false, siteStatus: new Map() });
+  useSiteSourceStore.getState().clear();
 });
 
 describe('executeBatchRefresh action lock', () => {
@@ -30,7 +32,14 @@ describe('executeBatchRefresh action lock', () => {
   });
 
   it('holds the lock across every site, including the gaps between them', async () => {
-    buildApexStack();
+    const pending = ['a', 'b', 'c'];
+    buildApexStack({
+      onCardOpen: () => {
+        const siteId = pending.shift()!;
+        markBurnPart('workforce', [siteId], 'websocket');
+        markBurnPart('production', [siteId], 'websocket');
+      },
+    });
     const lockHeldAfterEachSite: boolean[] = [];
 
     const results = await executeBatchRefresh({
@@ -46,7 +55,12 @@ describe('executeBatchRefresh action lock', () => {
   });
 
   it('releases the lock when the batch throws', async () => {
-    buildApexStack();
+    buildApexStack({
+      onCardOpen: () => {
+        markBurnPart('workforce', ['a'], 'websocket');
+        markBurnPart('production', ['a'], 'websocket');
+      },
+    });
     await expect(
       executeBatchRefresh({
         siteIds: ['a'],

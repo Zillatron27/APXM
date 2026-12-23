@@ -16,7 +16,7 @@ import {
   clearAllEntityStores,
   type WorkforceEntity,
 } from './entities';
-import { useSiteSourceStore } from './site-data-sources';
+import { markBurnPart, useSiteSourceStore } from './site-data-sources';
 import { useCompanyStore } from './company';
 import { useUserStore } from './user';
 import { useWarehouseStore, type WarehouseLocation } from './warehouses';
@@ -103,7 +103,6 @@ export function initMessageHandlers(): void {
     const { reconnectCount } = useConnectionStore.getState();
     if (reconnectCount > 0) {
       clearAllEntityStores();
-      useSiteSourceStore.getState().clear();
       // Not entity stores, so clearAllEntityStores doesn't cover them.
       // COMPANY_DATA and USER_DATA re-arrive with the login dump; production
       // loaded markers re-accumulate as per-site data arrives.
@@ -130,23 +129,24 @@ export function initMessageHandlers(): void {
     if (Array.isArray(payload?.sites)) {
       useSitesStore.getState().setAll(payload.sites);
       useSitesStore.getState().setFetched('websocket');
-      // Mark all sites as websocket-sourced (login dump only — BS buffer
-      // doesn't trigger SITE_SITES, so this won't fire during buffer refresh)
-      const siteIds = payload.sites.map((s) => s.siteId);
-      useSiteSourceStore.getState().markAllSites(siteIds, 'websocket');
 
-      // Prune orphaned per-site workforce. Workforce is only ever written
-      // via setOne per site (never removed), so a demolished base's entry
+      // Prune orphaned per-site workforce and burn data ages. Both are only
+      // ever written per site (never removed), so a demolished base's entry
       // would otherwise persist in the cache forever. SITE_SITES is the
       // authoritative full site list — setAll() above already replaces the
-      // whole sites store on it — so anything not in siteIds no longer
+      // whole sites store on it — so anything not in it no longer
       // exists. Production lines don't need this: PRODUCTION_PRODUCTION_LINES
       // replaces that store wholesale with setAll(), so its orphans don't
       // outlive the next full production message.
-      const siteIdSet = new Set(siteIds);
+      const siteIdSet = new Set(payload.sites.map((s) => s.siteId));
       for (const w of useWorkforceStore.getState().getAll()) {
         if (!siteIdSet.has(w.siteId)) {
           useWorkforceStore.getState().removeOne(w.siteId);
+        }
+      }
+      for (const { siteId } of useSiteSourceStore.getState().getAll()) {
+        if (!siteIdSet.has(siteId)) {
+          useSiteSourceStore.getState().removeOne(siteId);
         }
       }
     } else {
@@ -272,6 +272,7 @@ export function initMessageHandlers(): void {
     if (data?.siteId) {
       useWorkforceStore.getState().setOne(data);
       useWorkforceStore.getState().setFetched('websocket');
+      markBurnPart('workforce', [data.siteId], 'websocket');
     } else {
       warn('WORKFORCE_WORKFORCES: unexpected payload structure', data);
     }
@@ -281,6 +282,7 @@ export function initMessageHandlers(): void {
     const data = extractPayload(msg) as WorkforceEntity;
     if (data?.siteId) {
       useWorkforceStore.getState().setOne(data);
+      markBurnPart('workforce', [data.siteId], 'websocket');
     } else {
       warn('WORKFORCE_WORKFORCES_UPDATED: unexpected payload structure', data);
       useConnectionStore.getState().incrementDiscarded();
@@ -296,9 +298,9 @@ export function initMessageHandlers(): void {
     if (Array.isArray(payload?.productionLines)) {
       useProductionStore.getState().setAll(payload.productionLines);
       useProductionStore.getState().setFetched('websocket');
-      useProductionLoadedStore.getState().markSitesLoaded(
-        payload.productionLines.map((l) => l.siteId).filter(Boolean)
-      );
+      const siteIds = new Set(payload.productionLines.map((l) => l.siteId).filter(Boolean));
+      useProductionLoadedStore.getState().markSitesLoaded(siteIds);
+      markBurnPart('production', siteIds, 'websocket');
     } else {
       warn('PRODUCTION_PRODUCTION_LINES: unexpected payload structure', payload);
     }
@@ -330,6 +332,7 @@ export function initMessageHandlers(): void {
       useProductionStore.getState().setMany(payload.productionLines);
       useProductionStore.getState().setFetched('websocket');
       useProductionLoadedStore.getState().markSitesLoaded(siteIds);
+      markBurnPart('production', siteIds, 'websocket');
     } else {
       warn('PRODUCTION_SITE_PRODUCTION_LINES: unexpected payload structure', payload);
     }

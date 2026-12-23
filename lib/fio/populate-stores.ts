@@ -21,7 +21,7 @@ import { useSitesStore } from '../../stores/entities/sites';
 import { useStorageStore } from '../../stores/entities/storage';
 import { useWorkforceStore } from '../../stores/entities/workforce';
 import { useProductionStore } from '../../stores/entities/production';
-import { useSiteSourceStore } from '../../stores/site-data-sources';
+import { markBurnPart } from '../../stores/site-data-sources';
 
 export type FioProgressStep = 'sites' | 'workforce' | 'storage' | 'production';
 
@@ -86,6 +86,7 @@ export async function populateStoresFromFio(
       const workforce = transformAllWorkforce(workforceData.data);
       useWorkforceStore.getState().setAll(workforce);
       useWorkforceStore.getState().setFetched('fio');
+      markBurnPart('workforce', workforce.map((w) => w.siteId), 'fio');
       result.populated.workforce = workforce.length;
     } else if (!workforceData.ok) {
       result.success = false;
@@ -116,24 +117,13 @@ export async function populateStoresFromFio(
       const production = transformAllProduction(productionData.data);
       useProductionStore.getState().setAll(production);
       useProductionStore.getState().setFetched('fio');
+      // Every base, not just those with lines: a base with none is answered too.
+      markBurnPart('production', useSitesStore.getState().getAll().map((s) => s.siteId), 'fio');
       result.populated.production = production.length;
     } else if (!productionData.ok) {
       result.success = false;
       result.errors.push(formatError('Production', productionData.error));
     }
-  }
-
-  // Stamp sites as FIO-sourced only when this call wrote FIO data, and never
-  // downgrade a site the websocket has already refreshed
-  const wroteFioData = Object.values(result.populated).some((count) => count > 0);
-  if (wroteFioData) {
-    const { entries, markAllSites } = useSiteSourceStore.getState();
-    const fioSiteIds = useSitesStore
-      .getState()
-      .getAll()
-      .map((s) => s.siteId)
-      .filter((id) => entries.get(id)?.source !== 'websocket');
-    markAllSites(fioSiteIds, 'fio');
   }
 
   return result;

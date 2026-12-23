@@ -9,6 +9,7 @@ import { useFlightsStore } from './flights';
 import { useContractsStore } from './contracts';
 import { useBalancesStore } from './balances';
 import { useAlertsStore } from './alerts';
+import { useSiteSourceStore } from '../site-data-sources';
 
 export { useSitesStore, type SitesStore } from './sites';
 
@@ -57,6 +58,7 @@ export function clearAllEntityStores(): void {
   useContractsStore.getState().clear();
   useBalancesStore.getState().clear();
   useAlertsStore.getState().clear();
+  useSiteSourceStore.getState().clear();
 }
 
 // Batch mode — suppresses Zustand listener notifications during bulk
@@ -66,6 +68,8 @@ const allStores = [
   useSitesStore, useStorageStore, useWorkforceStore,
   useProductionStore, useShipsStore, useFlightsStore, useContractsStore,
   useBalancesStore, useAlertsStore,
+  // Last, so a base's data is already in place when its arrival is announced.
+  useSiteSourceStore,
 ];
 
 export function beginEntityBatch(): void {
