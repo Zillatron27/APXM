@@ -13,6 +13,7 @@
 
 ### Changed
 
+- Settings moved from the tab bar to a cog in the header, next to the notifications bell, to make room for INV
 - PROD shows the count when every building is running, e.g. a green 15/15, instead of a tick
 - Contracts filter ACTIVE is now **CLOSED** and follows the game's own status: it shows accepted, in-progress contracts only. Offers not yet accepted show under PENDING when the acceptance is yours, otherwise under ALL. The Contracts tab now opens on ALL, like the other tabs
 - Cancelling an action in APEX's confirmation dialog now reports "Cancelled in APEX" instead of an unknown error

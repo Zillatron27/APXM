@@ -15,10 +15,12 @@ import { InventoriesView } from '../inventories';
 function ViewContent() {
   const activeTab = useGameState((s) => s.activeTab);
   const alertsViewOpen = useGameState((s) => s.alertsViewOpen);
+  const settingsViewOpen = useGameState((s) => s.settingsViewOpen);
 
   // The Notifications view sits in the tab content slot rather than as a
   // sheet, keeping detailView free for an alert's tap-through target.
   if (alertsViewOpen) return <AlertsView />;
+  if (settingsViewOpen) return <SettingsView />;
 
   switch (activeTab) {
     case 'status':
@@ -31,8 +33,6 @@ function ViewContent() {
       return <InventoriesView />;
     case 'contracts':
       return <ContractsView />;
-    case 'settings':
-      return <SettingsView />;
   }
 }
 

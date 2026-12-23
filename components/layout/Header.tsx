@@ -58,6 +58,39 @@ function AlertsBell() {
   );
 }
 
+/** Opens Settings over the current tab; a second tap goes back, like the bell. */
+function SettingsCog() {
+  const settingsViewOpen = useGameState((s) => s.settingsViewOpen);
+  const setSettingsViewOpen = useGameState((s) => s.setSettingsViewOpen);
+
+  return (
+    <button
+      type="button"
+      onClick={() => setSettingsViewOpen(!settingsViewOpen)}
+      aria-label={settingsViewOpen ? 'Close settings' : 'Open settings'}
+      aria-pressed={settingsViewOpen}
+      className={`min-h-touch min-w-touch flex items-center justify-center ${
+        settingsViewOpen ? 'text-prun-yellow' : 'text-apxm-muted hover:text-apxm-text'
+      }`}
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        width="20"
+        height="20"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
+        aria-hidden
+      >
+        <path d="M10.3 2h3.4l.5 2.7 1.9.8 2.3-1.6 2.4 2.4-1.6 2.3.8 1.9 2.7.5v3.4l-2.7.5-.8 1.9 1.6 2.3-2.4 2.4-2.3-1.6-1.9.8-.5 2.7h-3.4l-.5-2.7-1.9-.8-2.3 1.6-2.4-2.4 1.6-2.3-.8-1.9L1.3 14.4V11l2.7-.5.8-1.9-1.6-2.3 2.4-2.4 2.3 1.6 1.9-.8z" transform="translate(0.7 -0.7)" />
+        <circle cx="12" cy="12" r="3" />
+      </svg>
+    </button>
+  );
+}
+
 export function Header() {
   const { setApexVisible, setActiveTab } = useGameState();
 
@@ -82,14 +115,15 @@ export function Header() {
         </button>
         {/* Identity + system state stack beside the logo: version over data
             status. Keeps the left side "information" and the right side
-            "actions" (bell, SHOW APEX), and frees the 320pt header's width. */}
+            "actions" (bell, cog, SHOW APEX), and frees the 320pt header's width. */}
         <div className="flex flex-col justify-center gap-0.5 leading-none">
           <span className="text-xs text-apxm-muted">{BUILD_VERSION}</span>
           <ConnectionStatusBadge />
         </div>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-1">
         <AlertsBell />
+        <SettingsCog />
         <button
           onClick={() => setApexVisible(true)}
           className={`px-3 min-h-touch flex items-center ${btnSecondary}`}
